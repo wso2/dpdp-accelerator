@@ -254,6 +254,24 @@ public class DeliveryHistoryConsistencyTest {
         assertNull(delivery.getHistory());
     }
 
+    @Test
+    public void deliveryReadsCarryTheSubscriptionId() {
+        SubscriptionDeliverySummary summary = summary("failed", "webhook");
+        prepareSummary(summary);
+        when(deliveryDAO.getWebhookDeliveryById(any(Connection.class), eq(DELIVERY_ID), eq(ORG_ID)))
+                .thenReturn(Optional.empty());
+        when(deliveryAckDAO.getDeliveryAckByDeliveryId(any(Connection.class), eq(DELIVERY_ID), eq(ORG_ID)))
+                .thenReturn(Optional.empty());
+        when(deliveryDAO.getWebhookDeliveryAudits(any(Connection.class), eq(DELIVERY_ID), eq(ORG_ID)))
+                .thenReturn(Collections.emptyList());
+
+        SubscriptionEventHistoryDTO delivery = eventService.getDelivery(ORG_ID, DELIVERY_ID);
+        SubscriptionEventHistoryDTO history = eventService.getDeliveryHistory(ORG_ID, DELIVERY_ID);
+
+        assertEquals(delivery.getSubscriptionId(), SUBSCRIPTION_ID);
+        assertEquals(history.getSubscriptionId(), SUBSCRIPTION_ID);
+    }
+
     private void prepareSummary(SubscriptionDeliverySummary summary) {
         when(deliveryDAO.getOrgDeliveryById(any(Connection.class), eq(ORG_ID), eq(DELIVERY_ID))).thenReturn(Optional.of(summary));
         when(deliveryDAO.getSubscriptionDeliveryById(any(Connection.class), eq(ORG_ID), eq(SUBSCRIPTION_ID), eq(DELIVERY_ID)))
