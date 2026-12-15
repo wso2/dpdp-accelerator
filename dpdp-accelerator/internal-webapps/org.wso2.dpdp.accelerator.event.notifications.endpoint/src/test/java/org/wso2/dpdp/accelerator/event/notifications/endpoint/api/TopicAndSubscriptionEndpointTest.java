@@ -70,6 +70,7 @@ public class TopicAndSubscriptionEndpointTest {
         subscription.setName("sub-name");
         PaginatedResult<SubscriptionDTO> page = new PaginatedResult<>(Collections.singletonList(subscription), 1);
         SubscriptionEventHistoryDTO history = new SubscriptionEventHistoryDTO();
+        history.setSubscriptionId("sub-1");
         when(subscriptionHandler.createSubscription(eq("org-1"), any())).thenReturn(subscription);
         when(subscriptionHandler.listSubscriptions("org-1", "active", "marketing", "search", 20, 0, "createdAt"))
                 .thenReturn(page);
@@ -84,7 +85,15 @@ public class TopicAndSubscriptionEndpointTest {
         assertJsonEquals(subscriptionEndpoint.getSubscription("sub-1").getEntity(), subscription);
         assertJsonEquals(subscriptionEndpoint.deleteSubscription("sub-1").getEntity(), subscription);
         assertJsonEquals(subscriptionEndpoint.retryVerification("sub-1").getEntity(), subscription);
-        assertJsonEquals(subscriptionEndpoint.getSubscriptionEventHistory("sub-1", "delivery-1").getEntity(), history);
+        com.fasterxml.jackson.databind.ObjectMapper historyJson = new com.fasterxml.jackson.databind.ObjectMapper();
+        com.fasterxml.jackson.databind.node.ObjectNode historyExpected =
+                (com.fasterxml.jackson.databind.node.ObjectNode) historyJson.valueToTree(history);
+        org.testng.Assert.assertNotNull(historyExpected.get("subscriptionId"));
+        historyExpected.remove("subscriptionId");
+        com.fasterxml.jackson.databind.JsonNode historyBody = historyJson.valueToTree(
+                subscriptionEndpoint.getSubscriptionEventHistory("sub-1", "delivery-1").getEntity());
+        assertEquals(historyBody, historyExpected);
+        org.testng.Assert.assertFalse(historyBody.has("subscriptionId"));
         javax.ws.rs.core.Response retry = subscriptionEndpoint.retryDelivery("sub-1", "delivery-1");
         assertEquals(retry.getStatus(), 202);
         assertEquals(retry.getEntity().getClass(),

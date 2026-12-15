@@ -188,12 +188,21 @@ public class EventEndpointTest {
         SubscriptionEventHistoryDTO dto = new SubscriptionEventHistoryDTO();
         dto.setDeliveryId("dlv-1");
         dto.setEventId("evt-1");
+        dto.setSubscriptionId("sub-1");
         when(eventHandler.getDeliveryHistory(eq("org1"), eq("dlv-1"))).thenReturn(dto);
 
         Response response = eventEndpoint.getDeliveryHistory("dlv-1");
 
         assertEquals(response.getStatus(), Response.Status.OK.getStatusCode());
-        assertJsonEquals(response.getEntity(), dto);
+        // v1 DeliveryHistory has no subscriptionId: compare against the DTO minus that field.
+        com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();
+        com.fasterxml.jackson.databind.node.ObjectNode expected =
+                (com.fasterxml.jackson.databind.node.ObjectNode) json.valueToTree(dto);
+        org.testng.Assert.assertNotNull(expected.get("subscriptionId"));
+        expected.remove("subscriptionId");
+        com.fasterxml.jackson.databind.JsonNode body = json.valueToTree(response.getEntity());
+        assertEquals(body, expected);
+        org.testng.Assert.assertFalse(body.has("subscriptionId"));
         verify(eventHandler, times(1)).getDeliveryHistory("org1", "dlv-1");
     }
 
