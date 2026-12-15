@@ -92,7 +92,7 @@ public class TopicAndSubscriptionEndpointTest {
         historyExpected.remove("subscriptionId");
         com.fasterxml.jackson.databind.JsonNode historyBody = historyJson.valueToTree(
                 subscriptionEndpoint.getSubscriptionEventHistory("sub-1", "delivery-1").getEntity());
-        assertEquals(historyBody, historyExpected);
+        assertEquals((Object) historyBody, (Object) historyExpected);
         org.testng.Assert.assertFalse(historyBody.has("subscriptionId"));
         javax.ws.rs.core.Response retry = subscriptionEndpoint.retryDelivery("sub-1", "delivery-1");
         assertEquals(retry.getStatus(), 202);

@@ -84,7 +84,7 @@ public class DtoContractTest {
         expected.remove("subscriptionId");
         com.fasterxml.jackson.databind.JsonNode actual =
                 json.valueToTree(EventNotificationDtoMapper.toApi(service));
-        assertEquals(actual, expected);
+        assertEquals((Object) actual, (Object) expected);
         org.testng.Assert.assertFalse(actual.has("subscriptionId"));
     }
 
