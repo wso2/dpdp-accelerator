@@ -27,6 +27,7 @@ public class SubscriptionEventHistoryDTO {
 
     private String deliveryId;
     private String eventId;
+    private String subscriptionId;
     private String topic;
     private String deliveryMode;
     private String currentStatus;
@@ -69,6 +70,14 @@ public class SubscriptionEventHistoryDTO {
 
     public void setEventId(String eventId) {
         this.eventId = eventId;
+    }
+
+    public String getSubscriptionId() {
+        return subscriptionId;
+    }
+
+    public void setSubscriptionId(String subscriptionId) {
+        this.subscriptionId = subscriptionId;
     }
 
     public String getTopic() {
