@@ -85,7 +85,10 @@ public class TopicAndSubscriptionEndpointTest {
         assertJsonEquals(subscriptionEndpoint.deleteSubscription("sub-1").getEntity(), subscription);
         assertJsonEquals(subscriptionEndpoint.retryVerification("sub-1").getEntity(), subscription);
         assertJsonEquals(subscriptionEndpoint.getSubscriptionEventHistory("sub-1", "delivery-1").getEntity(), history);
-        assertEquals(subscriptionEndpoint.retryDelivery("sub-1", "delivery-1").getStatus(), 202);
+        javax.ws.rs.core.Response retry = subscriptionEndpoint.retryDelivery("sub-1", "delivery-1");
+        assertEquals(retry.getStatus(), 202);
+        assertEquals(retry.getEntity().getClass(),
+                org.wso2.dpdp.accelerator.event.notifications.endpoint.v1.dto.DeliveryHistory.class);
     }
     private static void assertJsonEquals(Object actual, Object expected) {
         com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();

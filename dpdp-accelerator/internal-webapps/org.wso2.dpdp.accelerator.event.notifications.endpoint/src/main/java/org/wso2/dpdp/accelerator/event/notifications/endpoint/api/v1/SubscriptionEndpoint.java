@@ -136,6 +136,9 @@ public class SubscriptionEndpoint {
             @PathParam("deliveryId") String deliveryId) {
         SubscriptionEventHistoryDTO dto = subscriptionHandler.retryDelivery(
                 organizationIdSupplier.get(), subscriptionId, deliveryId);
-        return Response.status(Response.Status.ACCEPTED).entity(dto).build();
+        // Map to the v1 DeliveryHistory: the service DTO carries v1.1-only fields
+        // (subscriptionId), and returning it raw leaks them into a v1 response.
+        return Response.status(Response.Status.ACCEPTED)
+                .entity(EventNotificationDtoMapper.toApi(dto)).build();
     }
 }
