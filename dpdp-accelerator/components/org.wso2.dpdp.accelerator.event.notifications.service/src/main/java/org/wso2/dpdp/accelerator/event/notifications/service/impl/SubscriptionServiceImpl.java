@@ -872,7 +872,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
                     subscriptionId.trim(), lim, off, totalOut);
             List<SubscriptionDeliveryDTO> dtoList = new ArrayList<>();
             for (SubscriptionDeliverySummary summary : summaries) {
-                dtoList.add(DeliveryHistoryMapper.toListItem(summary));
+                dtoList.add(DeliveryHistoryMapper.toListItem(summary, getConfiguration().getEventNotificationMaxRetries()));
             }
             return new PaginatedResult<>(dtoList, totalOut[0]);
         });

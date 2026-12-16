@@ -146,9 +146,21 @@ public class DtoContractTest {
                 "webhook", 123L);
         delivery.setSubscriptionId("s");
         delivery.setGroupId("g");
-        equivalent(delivery, EventNotificationDtoMapper.toApi(delivery));
-        equivalent(new PaginatedResult<>(Collections.singletonList(delivery), 8),
-                EventNotificationDtoMapper.deliveries(new PaginatedResult<>(Collections.singletonList(delivery), 8)));
+        delivery.setNextRetryAt(234L);
+        delivery.setCompletionStatus("completed");
+        delivery.setCompletionEvidence("https://receiver.example/evidence");
+        delivery.setManualRetryAvailable(true);
+        com.fasterxml.jackson.databind.node.ObjectNode v1Delivery = json.valueToTree(delivery);
+        for (String v11Only : new String[] {"nextRetryAt", "completionStatus", "completionEvidence",
+                "manualRetryAvailable"}) {
+            org.testng.Assert.assertNotNull(v1Delivery.remove(v11Only), v11Only);
+        }
+        assertEquals((Object) json.valueToTree(EventNotificationDtoMapper.toApi(delivery)), (Object) v1Delivery);
+        com.fasterxml.jackson.databind.node.ObjectNode v1Page = json.createObjectNode();
+        v1Page.putArray("items").add(v1Delivery);
+        v1Page.put("total", 8);
+        assertEquals((Object) json.valueToTree(EventNotificationDtoMapper.deliveries(
+                new PaginatedResult<>(Collections.singletonList(delivery), 8))), (Object) v1Page);
         SubscriptionEventHistoryDTO history = new SubscriptionEventHistoryDTO();
         history.setDeliveryId("d");
         history.setEventId("e");

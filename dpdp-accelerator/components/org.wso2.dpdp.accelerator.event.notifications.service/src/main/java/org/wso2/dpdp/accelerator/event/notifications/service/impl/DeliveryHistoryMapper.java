@@ -47,10 +47,10 @@ final class DeliveryHistoryMapper {
     }
 
     /** Maps one delivery-list row; every delivery list builds its items here so they stay identical. */
-    static SubscriptionDeliveryDTO toListItem(SubscriptionDeliverySummary summary) {
+    static SubscriptionDeliveryDTO toListItem(SubscriptionDeliverySummary summary, int maxRetries) {
         String mode = summary.getDeliveryMode() != null ? summary.getDeliveryMode()
                 : DeliveryMode.WEBHOOK.getValue();
-        return new SubscriptionDeliveryDTO(
+        SubscriptionDeliveryDTO item = new SubscriptionDeliveryDTO(
                 summary.getDeliveryId(),
                 summary.getEventId(),
                 summary.getSubscriptionId(),
@@ -61,6 +61,27 @@ final class DeliveryHistoryMapper {
                 summary.getOccurredAt() != null ? summary.getOccurredAt().getTime()
                         : (summary.getCreatedAt() != null ? summary.getCreatedAt().getTime()
                                 : System.currentTimeMillis()));
+        if (DeliveryMode.WEBHOOK.getValue().equals(mode)) {
+            if (summary.getNextRetryAt() != null) {
+                item.setNextRetryAt(summary.getNextRetryAt().getTime());
+            }
+            item.setManualRetryAvailable(isManualRetryAvailable(summary.getSubscriptionStatus(),
+                    summary.getCurrentStatus(), summary.getAttemptCount(), maxRetries));
+            item.setCompletionStatus(summary.getCompletionStatus());
+            item.setCompletionEvidence(summary.getCompletionEvidence());
+        } else {
+            item.setCompletionStatus(summary.getCurrentStatus() != null ? summary.getCurrentStatus()
+                    : PollStatus.PENDING.getValue());
+            item.setCompletionEvidence(formatPollError(summary.getErrorCode(), summary.getErrorDetail()));
+        }
+        return item;
+    }
+
+    static boolean isManualRetryAvailable(String subscriptionStatus, String deliveryStatus, int attemptCount,
+            int maxRetries) {
+        return SubscriptionStatus.ACTIVE.getValue().equalsIgnoreCase(subscriptionStatus)
+                && DeliveryStatus.FAILED.getValue().equalsIgnoreCase(deliveryStatus)
+                && attemptCount > maxRetries;
     }
 
     /** Maps delivery state (without audit history) to the shared response; the caller owns {@code conn}. */
@@ -113,10 +134,8 @@ final class DeliveryHistoryMapper {
             if (delivery.getNextRetryAt() != null) {
                 dto.setNextRetryAt(delivery.getNextRetryAt().getTime());
             }
-            boolean isSubscriptionActive = SubscriptionStatus.ACTIVE.getValue().equalsIgnoreCase(subscriptionStatus);
-            dto.setManualRetryAvailable(isSubscriptionActive
-                    && DeliveryStatus.FAILED.getValue().equalsIgnoreCase(delivery.getStatus())
-                    && delivery.getAttemptCount() > maxRetries);
+            dto.setManualRetryAvailable(isManualRetryAvailable(subscriptionStatus, delivery.getStatus(),
+                    delivery.getAttemptCount(), maxRetries));
         }
 
         Optional<WebhookDeliveryAck> deliveryAck = deliveryAckDAO.getDeliveryAckByDeliveryId(conn, deliveryId, orgId);
@@ -197,7 +216,7 @@ final class DeliveryHistoryMapper {
         dto.setHistory(attempts);
     }
 
-    private static String formatPollError(String code, String detail) {
+    static String formatPollError(String code, String detail) {
         String trimmedCode = (code != null && !code.trim().isEmpty()) ? code.trim() : null;
         String trimmedDetail = (detail != null && !detail.trim().isEmpty()) ? detail.trim() : null;
 

@@ -32,6 +32,13 @@ public class SubscriptionDeliverySummary {
     private Timestamp occurredAt;
     private Timestamp createdAt;
     private String payload;
+    private Timestamp nextRetryAt;
+    private int attemptCount;
+    private String subscriptionStatus;
+    private String completionStatus;
+    private String completionEvidence;
+    private String errorCode;
+    private String errorDetail;
 
     public SubscriptionDeliverySummary() {
     }
@@ -136,5 +143,61 @@ public class SubscriptionDeliverySummary {
 
     public void setPayload(String payload) {
         this.payload = payload;
+    }
+
+    public Timestamp getNextRetryAt() {
+        return nextRetryAt;
+    }
+
+    public void setNextRetryAt(Timestamp nextRetryAt) {
+        this.nextRetryAt = nextRetryAt;
+    }
+
+    public int getAttemptCount() {
+        return attemptCount;
+    }
+
+    public void setAttemptCount(int attemptCount) {
+        this.attemptCount = attemptCount;
+    }
+
+    public String getSubscriptionStatus() {
+        return subscriptionStatus;
+    }
+
+    public void setSubscriptionStatus(String subscriptionStatus) {
+        this.subscriptionStatus = subscriptionStatus;
+    }
+
+    public String getCompletionStatus() {
+        return completionStatus;
+    }
+
+    public void setCompletionStatus(String completionStatus) {
+        this.completionStatus = completionStatus;
+    }
+
+    public String getCompletionEvidence() {
+        return completionEvidence;
+    }
+
+    public void setCompletionEvidence(String completionEvidence) {
+        this.completionEvidence = completionEvidence;
+    }
+
+    public String getErrorCode() {
+        return errorCode;
+    }
+
+    public void setErrorCode(String errorCode) {
+        this.errorCode = errorCode;
+    }
+
+    public String getErrorDetail() {
+        return errorDetail;
+    }
+
+    public void setErrorDetail(String errorDetail) {
+        this.errorDetail = errorDetail;
     }
 }

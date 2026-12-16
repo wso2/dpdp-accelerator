@@ -695,7 +695,7 @@ public class EventPublishServiceImpl implements EventPublishService {
                     totalOut);
             List<SubscriptionDeliveryDTO> dtoList = new ArrayList<>();
             for (SubscriptionDeliverySummary summary : summaries) {
-                dtoList.add(DeliveryHistoryMapper.toListItem(summary));
+                dtoList.add(DeliveryHistoryMapper.toListItem(summary, getEventNotificationMaxRetries()));
             }
             return new PaginatedResult<>(dtoList, totalOut[0]);
         });
@@ -825,7 +825,7 @@ public class EventPublishServiceImpl implements EventPublishService {
                     conn, orgId.trim(), eventId.trim(), safeLimit, safeOffset, totalOut);
             List<SubscriptionDeliveryDTO> dtos = new ArrayList<>();
             for (SubscriptionDeliverySummary summary : summaries) {
-                dtos.add(DeliveryHistoryMapper.toListItem(summary));
+                dtos.add(DeliveryHistoryMapper.toListItem(summary, getEventNotificationMaxRetries()));
             }
             return new PaginatedResult<>(dtos, totalOut[0]);
         });

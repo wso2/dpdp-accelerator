@@ -570,7 +570,7 @@ stuck-in-flight reclamation case removed from this file.
 | ID | Scenario | Notes |
 | --- | --- | --- |
 | `09.10.01` | A non-2xx response records failure and retries with the same delivery id | **Skipped unless `webhook.baseBackoffSecondsOverride`/`maxRetriesOverride` are set** - real elapsed time scales with those values. |
-| `09.10.02` | Persistent receiver failure transitions the delivery to failed | Same opt-in as `09.10.01` - exhausts every retry, so scales with `maxRetriesOverride` too. |
+| `09.10.02` | Persistent receiver failure transitions the delivery to failed | Same opt-in as `09.10.01` - exhausts every retry, so scales with `maxRetriesOverride` too. Also checks the subscription's delivery list carries the same delivery's `subscriptionId` and, in v1.1, `manualRetryAvailable: true` (absent in v1). |
 | `09.10.03` | Manual retry on a failed delivery dispatches a new attempt and re-exposes retry when it fails | Same opt-in as `09.10.01` - triggers manual retry on a failed delivery, executes retry attempt, and verifies retry remains available upon repeated failure. |
 
 ### `09.11-tenant-isolation-api.spec.ts` · API-only

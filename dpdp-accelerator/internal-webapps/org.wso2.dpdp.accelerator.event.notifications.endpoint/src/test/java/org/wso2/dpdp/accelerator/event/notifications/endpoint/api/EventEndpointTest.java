@@ -211,18 +211,32 @@ public class EventEndpointTest {
 
     @Test
     public void getEventDeliveries_returns200WithDtoBody() {
-        PaginatedResult<SubscriptionDeliveryDTO> page = new PaginatedResult<>(
-                Collections.singletonList(new SubscriptionDeliveryDTO("dlv-1", "evt-1", "topic-1", "DELIVERED",
-                        "webhook", 1710000000000L)),
-                1);
+        SubscriptionDeliveryDTO delivery = new SubscriptionDeliveryDTO("dlv-1", "evt-1", "topic-1", "DELIVERED",
+                "webhook", 1710000000000L);
+        delivery.setNextRetryAt(1710000005000L);
+        delivery.setCompletionStatus("completed");
+        delivery.setCompletionEvidence("https://receiver.example/evidence");
+        delivery.setManualRetryAvailable(true);
+        PaginatedResult<SubscriptionDeliveryDTO> page = new PaginatedResult<>(Collections.singletonList(delivery), 1);
         when(eventHandler.getEventDeliveries(eq("org1"), eq("evt-1"), eq(20), eq(0))).thenReturn(page);
 
         Response response = eventEndpoint.getEventDeliveries("evt-1", 20, 0);
 
         assertEquals(response.getStatus(), Response.Status.OK.getStatusCode());
-        assertJsonEquals(response.getEntity(), page);
+        com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();
+        com.fasterxml.jackson.databind.node.ObjectNode expected = json.valueToTree(page);
+        com.fasterxml.jackson.databind.node.ObjectNode expectedItem =
+                (com.fasterxml.jackson.databind.node.ObjectNode) expected.get("items").get(0);
+        for (String v11Only : V11_ONLY_DELIVERY_FIELDS) {
+            org.testng.Assert.assertNotNull(expectedItem.remove(v11Only), v11Only);
+        }
+        assertJsonEquals(response.getEntity(), expected);
         verify(eventHandler, times(1)).getEventDeliveries("org1", "evt-1", 20, 0);
     }
+    /** Delivery fields the v1.1 schema has and v1 must never return. */
+    private static final String[] V11_ONLY_DELIVERY_FIELDS =
+            {"nextRetryAt", "completionStatus", "completionEvidence", "manualRetryAvailable"};
+
     private static void assertJsonEquals(Object actual, Object expected) {
         com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();
         assertEquals((Object) json.valueToTree(actual), (Object) json.valueToTree(expected));

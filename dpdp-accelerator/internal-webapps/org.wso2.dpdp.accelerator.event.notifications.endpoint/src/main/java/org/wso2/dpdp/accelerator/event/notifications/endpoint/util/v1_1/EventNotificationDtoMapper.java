@@ -225,6 +225,10 @@ public final class EventNotificationDtoMapper {
         target.setDeliveryMode(source.getDeliveryMode() == null ? null :
                 DeliveryMode.fromValue(source.getDeliveryMode()));
         target.setOccurredAt(source.getOccurredAt());
+        target.setNextRetryAt(source.getNextRetryAt());
+        target.setCompletionStatus(source.getCompletionStatus());
+        target.setCompletionEvidence(source.getCompletionEvidence());
+        target.setManualRetryAvailable(source.isManualRetryAvailable());
         return target;
     }
 

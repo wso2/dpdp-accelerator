@@ -659,7 +659,7 @@ public class DeliveryDAOImpl implements DeliveryDAO {
 
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
-                        list.add(mapSummary(rs));
+                        list.add(mapListSummary(rs));
                     }
                 }
             }
@@ -796,7 +796,7 @@ public class DeliveryDAOImpl implements DeliveryDAO {
 
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
-                        list.add(mapSummary(rs));
+                        list.add(mapListSummary(rs));
                     }
                 }
             }
@@ -880,7 +880,7 @@ public class DeliveryDAOImpl implements DeliveryDAO {
 
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
-                        list.add(mapSummary(rs));
+                        list.add(mapListSummary(rs));
                     }
                 }
             }
@@ -889,6 +889,19 @@ public class DeliveryDAOImpl implements DeliveryDAO {
             throw new EventNotificationDaoException(
                     String.format(EventNotificationCommonConstants.ERROR_LISTING_ORG_DELIVERIES, orgId), e);
         }
+    }
+
+    /** Maps a delivery-list row, which also carries the retry, acknowledgement and poll-error columns. */
+    private SubscriptionDeliverySummary mapListSummary(ResultSet rs) throws SQLException {
+        SubscriptionDeliverySummary summary = mapSummary(rs);
+        summary.setNextRetryAt(rs.getTimestamp(EventNotificationDBColumns.NEXT_RETRY_AT));
+        summary.setAttemptCount(rs.getInt(EventNotificationDBColumns.ATTEMPT_COUNT));
+        summary.setSubscriptionStatus(rs.getString(EventNotificationDBColumns.SUBSCRIPTION_STATUS));
+        summary.setCompletionStatus(rs.getString(EventNotificationDBColumns.COMPLETION_STATUS));
+        summary.setCompletionEvidence(rs.getString(EventNotificationDBColumns.COMPLETION_EVIDENCE));
+        summary.setErrorCode(rs.getString(EventNotificationDBColumns.ERROR_CODE));
+        summary.setErrorDetail(rs.getString(EventNotificationDBColumns.ERROR_DETAIL));
+        return summary;
     }
 
     private SubscriptionDeliverySummary mapSummary(ResultSet rs) throws SQLException {

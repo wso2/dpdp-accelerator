@@ -31,6 +31,10 @@ public class SubscriptionDeliveryDTO {
     private String currentStatus;
     private String deliveryMode;
     private long occurredAt;
+    private Long nextRetryAt;
+    private String completionStatus;
+    private String completionEvidence;
+    private boolean manualRetryAvailable;
 
     public SubscriptionDeliveryDTO() {
     }
@@ -124,5 +128,37 @@ public class SubscriptionDeliveryDTO {
 
     public void setOccurredAt(long occurredAt) {
         this.occurredAt = occurredAt;
+    }
+
+    public Long getNextRetryAt() {
+        return nextRetryAt;
+    }
+
+    public void setNextRetryAt(Long nextRetryAt) {
+        this.nextRetryAt = nextRetryAt;
+    }
+
+    public String getCompletionStatus() {
+        return completionStatus;
+    }
+
+    public void setCompletionStatus(String completionStatus) {
+        this.completionStatus = completionStatus;
+    }
+
+    public String getCompletionEvidence() {
+        return completionEvidence;
+    }
+
+    public void setCompletionEvidence(String completionEvidence) {
+        this.completionEvidence = completionEvidence;
+    }
+
+    public boolean isManualRetryAvailable() {
+        return manualRetryAvailable;
+    }
+
+    public void setManualRetryAvailable(boolean manualRetryAvailable) {
+        this.manualRetryAvailable = manualRetryAvailable;
     }
 }
