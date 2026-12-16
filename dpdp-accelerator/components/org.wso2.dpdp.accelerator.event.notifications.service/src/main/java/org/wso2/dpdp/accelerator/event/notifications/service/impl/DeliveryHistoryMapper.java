@@ -30,6 +30,7 @@ import org.wso2.dpdp.accelerator.event.notifications.dao.model.WebhookDelivery;
 import org.wso2.dpdp.accelerator.event.notifications.dao.model.WebhookDeliveryAck;
 import org.wso2.dpdp.accelerator.event.notifications.dao.model.WebhookDeliveryAudit;
 import org.wso2.dpdp.accelerator.event.notifications.service.dto.SubscriptionDeliveryAttemptDTO;
+import org.wso2.dpdp.accelerator.event.notifications.service.dto.SubscriptionDeliveryDTO;
 import org.wso2.dpdp.accelerator.event.notifications.service.dto.SubscriptionEventHistoryDTO;
 
 import java.sql.Connection;
@@ -43,6 +44,23 @@ import java.util.Optional;
 final class DeliveryHistoryMapper {
 
     private DeliveryHistoryMapper() {
+    }
+
+    /** Maps one delivery-list row; every delivery list builds its items here so they stay identical. */
+    static SubscriptionDeliveryDTO toListItem(SubscriptionDeliverySummary summary) {
+        String mode = summary.getDeliveryMode() != null ? summary.getDeliveryMode()
+                : DeliveryMode.WEBHOOK.getValue();
+        return new SubscriptionDeliveryDTO(
+                summary.getDeliveryId(),
+                summary.getEventId(),
+                summary.getSubscriptionId(),
+                summary.getGroupId(),
+                summary.getTopicName(),
+                summary.getCurrentStatus() != null ? summary.getCurrentStatus() : defaultStatus(mode),
+                mode,
+                summary.getOccurredAt() != null ? summary.getOccurredAt().getTime()
+                        : (summary.getCreatedAt() != null ? summary.getCreatedAt().getTime()
+                                : System.currentTimeMillis()));
     }
 
     /** Maps delivery state (without audit history) to the shared response; the caller owns {@code conn}. */

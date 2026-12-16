@@ -34,6 +34,7 @@ import org.wso2.dpdp.accelerator.event.notifications.dao.model.SubscriptionDeliv
 import org.wso2.dpdp.accelerator.event.notifications.dao.model.WebhookDelivery;
 import org.wso2.dpdp.accelerator.event.notifications.dao.model.WebhookDeliveryAudit;
 import org.wso2.dpdp.accelerator.event.notifications.service.dto.SubscriptionDeliveryAttemptDTO;
+import org.wso2.dpdp.accelerator.event.notifications.service.dto.SubscriptionDeliveryDTO;
 import org.wso2.dpdp.accelerator.event.notifications.service.dto.SubscriptionEventHistoryDTO;
 
 import java.lang.reflect.Field;
@@ -41,12 +42,15 @@ import java.sql.Connection;
 import java.sql.Timestamp;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 
 import javax.sql.DataSource;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -252,6 +256,43 @@ public class DeliveryHistoryConsistencyTest {
         assertEquals(delivery.getCompletionStatus(), "err");
         assertEquals(delivery.getCompletionEvidence(), "INVALID_PAYLOAD: Failed to parse JSON body");
         assertNull(delivery.getHistory());
+    }
+
+    @Test
+    public void everyDeliveryListBuildsTheSameItem() {
+        List<SubscriptionDeliverySummary> rows = Collections.singletonList(new SubscriptionDeliverySummary(
+                DELIVERY_ID, "event-1", SUBSCRIPTION_ID, "group-1", "orders.updated", "pending", "poll",
+                new Timestamp(100), new Timestamp(50), null));
+        when(deliveryDAO.listSubscriptionDeliveries(any(Connection.class), eq(ORG_ID), eq(SUBSCRIPTION_ID), anyInt(),
+                anyInt(), any(int[].class))).thenReturn(rows);
+        when(deliveryDAO.listEventDeliveries(any(Connection.class), eq(ORG_ID), eq("event-1"), anyInt(), anyInt(),
+                any(int[].class))).thenReturn(rows);
+        when(deliveryDAO.listOrgDeliveries(any(Connection.class), eq(ORG_ID), nullable(String.class),
+                nullable(String.class), nullable(String.class), nullable(String.class), nullable(String.class),
+                anyInt(), anyInt(), any(int[].class))).thenReturn(rows);
+
+        SubscriptionDeliveryDTO fromSubscription = subscriptionService.listSubscriptionEvents(ORG_ID, SUBSCRIPTION_ID,
+                10, 0).getItems().get(0);
+        SubscriptionDeliveryDTO fromEvent = eventService.getEventDeliveries(ORG_ID, "event-1", 10, 0)
+                .getItems().get(0);
+        SubscriptionDeliveryDTO fromOrg = eventService.listOrgDeliveries(ORG_ID, null, null, null, null, null, 10, 0)
+                .getItems().get(0);
+
+        assertSameListItem(fromSubscription, fromEvent);
+        assertSameListItem(fromSubscription, fromOrg);
+        assertEquals(fromSubscription.getSubscriptionId(), SUBSCRIPTION_ID);
+        assertEquals(fromSubscription.getGroupId(), "group-1");
+    }
+
+    private void assertSameListItem(SubscriptionDeliveryDTO actual, SubscriptionDeliveryDTO expected) {
+        assertEquals(actual.getDeliveryId(), expected.getDeliveryId());
+        assertEquals(actual.getEventId(), expected.getEventId());
+        assertEquals(actual.getSubscriptionId(), expected.getSubscriptionId());
+        assertEquals(actual.getGroupId(), expected.getGroupId());
+        assertEquals(actual.getTopic(), expected.getTopic());
+        assertEquals(actual.getCurrentStatus(), expected.getCurrentStatus());
+        assertEquals(actual.getDeliveryMode(), expected.getDeliveryMode());
+        assertEquals(actual.getOccurredAt(), expected.getOccurredAt());
     }
 
     private void prepareSummary(SubscriptionDeliverySummary summary) {

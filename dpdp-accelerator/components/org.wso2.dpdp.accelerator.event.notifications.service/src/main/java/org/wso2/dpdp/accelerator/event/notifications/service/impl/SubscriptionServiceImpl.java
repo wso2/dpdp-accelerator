@@ -872,17 +872,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
                     subscriptionId.trim(), lim, off, totalOut);
             List<SubscriptionDeliveryDTO> dtoList = new ArrayList<>();
             for (SubscriptionDeliverySummary summary : summaries) {
-                dtoList.add(new SubscriptionDeliveryDTO(
-                        summary.getDeliveryId(),
-                        summary.getEventId(),
-                        summary.getTopicName(),
-                        summary.getCurrentStatus() != null ? summary.getCurrentStatus()
-                                : SubscriptionStatus.PENDING.getValue(),
-                        summary.getDeliveryMode() != null ? summary.getDeliveryMode()
-                                : DeliveryMode.WEBHOOK.getValue(),
-                        summary.getOccurredAt() != null ? summary.getOccurredAt().getTime()
-                                : (summary.getCreatedAt() != null ? summary.getCreatedAt().getTime()
-                                        : System.currentTimeMillis())));
+                dtoList.add(DeliveryHistoryMapper.toListItem(summary));
             }
             return new PaginatedResult<>(dtoList, totalOut[0]);
         });
