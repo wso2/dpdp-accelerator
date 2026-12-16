@@ -57,7 +57,16 @@ export const i18nReady = i18n
   .use(HttpBackend)
   .use(initReactI18next)
   .init({
-    backend: { loadPath },
+    backend: {
+      loadPath,
+      // The files can change on the server without a rebuild, and the server
+      // sends no Cache-Control, so a browser would otherwise reuse an old copy
+      // without asking. 'no-cache' revalidates against the ETag instead: an
+      // unchanged file costs a 304. These options replace the backend's
+      // defaults rather than merging with them, so mode and credentials are
+      // restated.
+      requestOptions: { mode: 'cors', credentials: 'same-origin', cache: 'no-cache' },
+    },
     lng: initialLanguage,
     fallbackLng: DEFAULT_LANGUAGE,
     defaultNS: 'common',
