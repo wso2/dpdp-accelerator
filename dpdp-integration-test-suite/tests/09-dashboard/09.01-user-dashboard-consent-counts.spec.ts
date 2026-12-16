@@ -30,14 +30,14 @@ import { expectDashboardCounts } from '../../utils/dashboardCounts'
 /**
  * The dashboard's per-state consent counts for consents the user is the subject of, with no
  * authorizations - which states land in which card. Who else a consent involves is
- * 10.02's job.
+ * 09.02's job.
  *
  * Every count here is exact, which the rest of this suite never asserts on shared data: each
  * counting test runs as a throwaway account (the throwawayAccounts fixture) that exists only for
  * that test, so no parallel test or earlier run can have written a consent it would see.
  */
 test.describe('User dashboard consent counts', () => {
-  test('10.01.01 - A new user sees zero in every consent and complaint status card', async ({
+  test('09.01.01 - A new user sees zero in every consent and complaint status card', async ({
     throwawayAccounts,
   }) => {
     const { session } = await throwawayAccounts.create('dpdp-e2e-dash-empty')
@@ -62,7 +62,7 @@ test.describe('User dashboard consent counts', () => {
     await expect(dashboard.totalComplaintsCard).toHaveCount(0)
   })
 
-  test("10.01.02 - Each consent status card counts the user's own consents in that state", async ({
+  test("09.01.02 - Each consent status card counts the user's own consents in that state", async ({
     throwawayAccounts,
     consentAdminConsentApi,
   }) => {
@@ -97,7 +97,7 @@ test.describe('User dashboard consent counts', () => {
     })
   })
 
-  test('10.01.03 - "View all consents" opens My Consents', async ({ browser }) => {
+  test('09.01.03 - "View all consents" opens My Consents', async ({ browser }) => {
     const page = await loginAsUser(browser)
     const dashboard = new DashboardPage(page)
 

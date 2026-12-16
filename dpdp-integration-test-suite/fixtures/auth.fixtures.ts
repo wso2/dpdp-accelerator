@@ -467,17 +467,15 @@ export interface ThrowawaySession {
   /**
    * The session's own access token, lifted off the first authenticated request the way
    * loginAndCaptureState does. Needed because the auth SDK keeps the token in a web worker the
-   * page cannot read, and the account-deletion test has to call SCIM2 directly with exactly this
-   * user's token to prove what its scopes do and don't authorize.
+   * page cannot read, and apiClientsForThrowawaySession calls the APIs directly as this user.
    */
   bearerToken: string
 }
 
 /**
- * Signs an account in on a context of its own, with nothing cached or reused. For the one
- * account this suite must not share: the throwaway user the account-deletion test creates and
- * then destroys (see utils/throwawayUser.ts). Every persona above logs in once and is reused for
- * the whole run, which an account that stops existing partway through cannot be.
+ * Signs an account in on a context of its own, with nothing cached or reused. For a throwaway
+ * user (see utils/throwawayUser.ts), which exists for a single test: every persona above logs in
+ * once and is reused for the whole run, which an account removed partway through cannot be.
  *
  * The caller owns the returned page's context and must close it itself.
  */
@@ -494,8 +492,8 @@ export async function loginAsThrowawayUser(
   // "./", never "/" - a leading slash REPLACES baseURL's path (see the long note in
   // pageForPersonaState below), which under a tenant-qualified baseURL lands on the IS root
   // instead of the tenant portal. Without "./" a leading slash replaces baseURL's path and
-  // lands on the IS root instead of the tenant portal, breaking flows like 07.01 under
-  // the multi-tenant profile.
+  // lands on the IS root instead of the tenant portal, breaking every flow under the
+  // multi-tenant profile.
   await page.goto('./', { waitUntil: 'networkidle' })
   const authenticatedRequest = await ensureSignedIn(page, persona)
 

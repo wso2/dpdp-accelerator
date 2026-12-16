@@ -15,7 +15,7 @@
  */
 
 /**
- * 09.12 — MySQL deadlock reproduction for POST /events (EN-5001 on concurrent publish + subscribe)
+ * 08.12 — MySQL deadlock reproduction for POST /events (EN-5001 on concurrent publish + subscribe)
  *
  * WHY THIS TEST EXISTS
  * --------------------
@@ -33,7 +33,7 @@
  * HOW TO RUN
  * ----------
  *   cd dpdp-integration-test-suite
- *   npx playwright test tests/09-event-notifications/09.12-deadlock-repro.spec.ts --reporter=line
+ *   npx playwright test tests/08-event-notifications/08.12-deadlock-repro.spec.ts --reporter=line
  *
  * Expected on unpatched MySQL:        FAIL  (EN-5001 responses collected + printed)
  * Expected on PostgreSQL/H2:          PASS  (no gap locks → no deadlock)
@@ -65,7 +65,7 @@ const SUBSCRIBE_ITERATIONS = 30
 const WORKERS = 3
 // ──────────────────────────────────────────────────────────────────────────
 
-test.describe('09.12 — MySQL publish/subscribe deadlock reproduction', () => {
+test.describe('08.12 — MySQL publish/subscribe deadlock reproduction', () => {
   test.use({ eventApiVersion: 'v1.1' })
 
   /**
@@ -77,7 +77,7 @@ test.describe('09.12 — MySQL publish/subscribe deadlock reproduction', () => {
    * The test asserts zero such failures.
    */
   test(
-    '09.12.01 - concurrent publish and subscribe must not produce EN-5001 (MySQL deadlock)',
+    '08.12.01 - concurrent publish and subscribe must not produce EN-5001 (MySQL deadlock)',
     async ({ consentAdminEventApi }) => {
       const api: EventNotificationApiClient = consentAdminEventApi
 

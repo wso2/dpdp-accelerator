@@ -39,7 +39,7 @@ for (const version of ['v1', 'v1.1'] as const) {
   test.describe(`Publisher publishing events (${version})`, () => {
     test.use({ eventApiVersion: version })
 
-    test(`09.08.01 - Publishing an event creates matching delivery records atomically (${version})`, async ({
+    test(`08.08.01 - Publishing an event creates matching delivery records atomically (${version})`, async ({
       consentAdminEventApi,
     }) => {
       const topic = await seedActiveTopicViaApi(consentAdminEventApi, `atomic-${version}`)
@@ -75,7 +75,7 @@ for (const version of ['v1', 'v1.1'] as const) {
       expect(subscriptionDeliveries.some((delivery) => delivery.eventId === event.eventId)).toBe(true)
     })
 
-    test(`09.08.02 - Publishing without a group-id header is rejected (${version})`, async ({ consentAdminEventApi }) => {
+    test(`08.08.02 - Publishing without a group-id header is rejected (${version})`, async ({ consentAdminEventApi }) => {
       test.skip(version !== 'v1', 'v1.1 does not require a group-id header on publish')
       const topic = await seedActiveTopicViaApi(consentAdminEventApi, `no-group-id-${version}`)
       // An empty header value hits the exact same `groupId == null || groupId.trim().isEmpty()`
@@ -86,7 +86,7 @@ for (const version of ['v1', 'v1.1'] as const) {
       expect(body.code).toBe('EN-4001')
     })
 
-    test(`09.08.03 - Publishing to an unknown or deleted topic is rejected (${version})`, async ({ consentAdminEventApi }) => {
+    test(`08.08.03 - Publishing to an unknown or deleted topic is rejected (${version})`, async ({ consentAdminEventApi }) => {
       const groupId = uniqueMarker('group')
 
       const unknownResponse = await consentAdminEventApi.publishEvent(groupId, {
@@ -108,7 +108,7 @@ for (const version of ['v1', 'v1.1'] as const) {
       expect((await deletedResponse.json()).code).toBe('EN-4041')
     })
 
-    test(`09.08.04 - A null or missing payload is rejected rather than treated as an empty object (${version})`, async ({
+    test(`08.08.04 - A null or missing payload is rejected rather than treated as an empty object (${version})`, async ({
       consentAdminEventApi,
     }) => {
       const topic = await seedActiveTopicViaApi(consentAdminEventApi, `null-payload-${version}`)
@@ -128,7 +128,7 @@ for (const version of ['v1', 'v1.1'] as const) {
       expect((await missingPayloadResponse.json()).code).toBe('EN-4002')
     })
 
-    test(`09.08.05 - An ALL-filter subscription receives every event regardless of purposes (${version})`, async ({
+    test(`08.08.05 - An ALL-filter subscription receives every event regardless of purposes (${version})`, async ({
       consentAdminEventApi,
     }) => {
       const topic = await seedActiveTopicViaApi(consentAdminEventApi, `all-filter-${version}`)
@@ -148,7 +148,7 @@ for (const version of ['v1', 'v1.1'] as const) {
       }
     })
 
-    test(`09.08.06 - SPECIFIC purpose matching is case-insensitive and requires overlap (${version})`, async ({
+    test(`08.08.06 - SPECIFIC purpose matching is case-insensitive and requires overlap (${version})`, async ({
       consentAdminEventApi,
     }) => {
       const topic = await seedActiveTopicViaApi(consentAdminEventApi, `specific-filter-${version}`)
@@ -182,7 +182,7 @@ for (const version of ['v1', 'v1.1'] as const) {
       )
     })
 
-    test(`09.08.07 - ALL_EXCEPT matches only when the event carries a purpose outside the exclusion set (${version})`, async ({
+    test(`08.08.07 - ALL_EXCEPT matches only when the event carries a purpose outside the exclusion set (${version})`, async ({
       consentAdminEventApi,
     }) => {
       const topic = await seedActiveTopicViaApi(consentAdminEventApi, `all-except-filter-${version}`)
@@ -216,7 +216,7 @@ for (const version of ['v1', 'v1.1'] as const) {
       expect(mixedDeliveries.some((delivery) => delivery.subscriptionId === subscription.subscriptionId)).toBe(true)
     })
 
-    test(`09.08.08 - A multi-topic subscription receives fan-out deliveries across all registered topics (${version})`, async ({
+    test(`08.08.08 - A multi-topic subscription receives fan-out deliveries across all registered topics (${version})`, async ({
       consentAdminEventApi,
     }) => {
       const topicA = await seedActiveTopicViaApi(consentAdminEventApi, `multi-topic-a-${version}`)

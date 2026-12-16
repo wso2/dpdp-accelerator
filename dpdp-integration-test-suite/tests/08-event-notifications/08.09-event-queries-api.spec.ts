@@ -35,7 +35,7 @@ for (const version of ['v1', 'v1.1'] as const) {
   test.describe(`Event query and delivery scoping (${version})`, () => {
     test.use({ eventApiVersion: version })
 
-    test(`09.09.01 - The subscriptionId filter returns only events delivered to that subscription (${version})`, async ({
+    test(`08.09.01 - The subscriptionId filter returns only events delivered to that subscription (${version})`, async ({
       consentAdminEventApi,
     }) => {
       const topic = await seedActiveTopicViaApi(consentAdminEventApi, `subscription-filter-${version}`)
@@ -71,12 +71,12 @@ for (const version of ['v1', 'v1.1'] as const) {
       expect(forB.some((item) => item.eventId === accountEvent.eventId)).toBe(false)
     })
 
-    test(`09.09.02 - A delivery id belonging to another subscription can't be read through the wrong subscription path (${version})`, async ({
+    test(`08.09.02 - A delivery id belonging to another subscription can't be read through the wrong subscription path (${version})`, async ({
       consentAdminEventApi,
     }) => {
       test.skip(version !== 'v1', 'Subscription-nested delivery path is v1 only')
       const topic = await seedActiveTopicViaApi(consentAdminEventApi, `wrong-subscription-path-${version}`)
-      // Disjoint SPECIFIC filters, not overlapping ones - see 09.04.03's comment on why two
+      // Disjoint SPECIFIC filters, not overlapping ones - see 08.04.03's comment on why two
       // subscriptions with overlapping purpose sets on the same topic 409 as duplicates.
       const subA = await seedPollSubscriptionViaApi(consentAdminEventApi, topic.name, {
         type: 'specific',

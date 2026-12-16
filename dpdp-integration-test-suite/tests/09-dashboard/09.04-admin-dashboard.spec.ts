@@ -24,10 +24,10 @@ import { expectDashboardCountsLoaded } from '../../utils/dashboardCounts'
  * The admin dashboard counts the whole tenant, which every parallel test - and, on the super
  * tenant, every earlier run - writes to, so no exact value is predictable here. These tests check
  * each card loads a real value and the page's shape; the counting itself is proven on the user
- * dashboard (10.01-10.03), whose only difference is the list API it asks.
+ * dashboard (09.01-09.03), whose only difference is the list API it asks.
  */
 test.describe('Admin dashboard', () => {
-  test('10.04.01 - An admin sees tenant-wide consent status cards and Purposes/Elements counts', async ({
+  test('09.04.01 - An admin sees tenant-wide consent status cards and Purposes/Elements counts', async ({
     browser,
   }) => {
     const page = await loginAsConsentAdmin(browser)
@@ -46,7 +46,7 @@ test.describe('Admin dashboard', () => {
     await page.context().close()
   })
 
-  test('10.04.02 - "View all consents" opens the admin consent registry', async ({ browser }) => {
+  test('09.04.02 - "View all consents" opens the admin consent registry', async ({ browser }) => {
     const page = await loginAsConsentAdmin(browser)
     const dashboard = new DashboardPage(page)
 

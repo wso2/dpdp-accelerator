@@ -118,7 +118,7 @@ for (const version of ['v1', 'v1.1'] as const) {
     }
   }
 
-    test(`09.10.01 - A non-2xx response records failure and retries with the same delivery id (${version})`, async ({
+    test(`08.10.01 - A non-2xx response records failure and retries with the same delivery id (${version})`, async ({
     consentAdminEventApi,
   }) => {
     // Opt-in: needs base_backoff_seconds/max_retries shortened on the deployment too, since the
@@ -183,8 +183,8 @@ for (const version of ['v1', 'v1.1'] as const) {
     }
   })
 
-  test(`09.10.02 - Persistent receiver failure transitions the delivery to failed (${version})`, async ({ consentAdminEventApi }) => {
-    // Opt-in, same as 09.10.01 - see AGENTS.md, "Webhook-dependent tests".
+  test(`08.10.02 - Persistent receiver failure transitions the delivery to failed (${version})`, async ({ consentAdminEventApi }) => {
+    // Opt-in, same as 08.10.01 - see AGENTS.md, "Webhook-dependent tests".
     const backoff = webhookBackoffOverride()
     test.skip(
       !backoff,
@@ -232,7 +232,7 @@ for (const version of ['v1', 'v1.1'] as const) {
     }
   })
 
-  test(`09.10.03 - Manual retry on a failed delivery dispatches a new attempt and re-exposes retry when it fails (${version})`, async ({
+  test(`08.10.03 - Manual retry on a failed delivery dispatches a new attempt and re-exposes retry when it fails (${version})`, async ({
     consentAdminEventApi,
   }) => {
     const backoff = webhookBackoffOverride()

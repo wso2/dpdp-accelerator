@@ -115,7 +115,7 @@ describe('DashboardPage', () => {
     expect(screen.getByText('Complaints')).toBeInTheDocument()
     expect(await screen.findByText('61')).toBeInTheDocument() // open complaints
     expect(screen.getByText('Waiting on DPO')).toBeInTheDocument()
-    // The E2E suite's page object locates every card by this attribute (tests/10-dashboard).
+    // The E2E suite's page object locates every card by this attribute (tests/09-dashboard).
     expect(renderedStats()).toEqual([
       'consent-pending',
       'consent-active',

@@ -26,7 +26,7 @@ import { seedActiveTopicViaApi } from '../../utils/eventNotificationSetup'
  * pages/TopicsPage.ts's ROWS_PER_PAGE_OPTIONS.
  */
 test.describe('Admin viewing and searching Topics', () => {
-  test('09.02.01 - The Topics list renders and paginates', async ({
+  test('08.02.01 - The Topics list renders and paginates', async ({
     browser,
     consentAdminEventApi,
   }) => {
@@ -49,7 +49,7 @@ test.describe('Admin viewing and searching Topics', () => {
     }
   })
 
-  test('09.02.02 - Searching by a partial topic name finds the matching row', async ({
+  test('08.02.02 - Searching by a partial topic name finds the matching row', async ({
     browser,
     consentAdminEventApi,
   }) => {

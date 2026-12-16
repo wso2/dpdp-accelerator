@@ -42,7 +42,7 @@ for (const version of ['v1', 'v1.1'] as const) {
   test.describe(`Subscription lifecycle rules (${version})`, () => {
     test.use({ eventApiVersion: version })
 
-    test(`09.07.01 - Overlapping subscriptions with equivalent purposes and callback URL follow the constraint-check setting (${version})`, async ({
+    test(`08.07.01 - Overlapping subscriptions with equivalent purposes and callback URL follow the constraint-check setting (${version})`, async ({
       consentAdminEventApi,
     }) => {
       const topic = await seedActiveTopicViaApi(consentAdminEventApi, `duplicate-check-${version}`)
@@ -67,7 +67,7 @@ for (const version of ['v1', 'v1.1'] as const) {
       expect(duplicate.status()).toBe(constraintsEnabled ? 409 : 201)
     })
 
-    test(`09.07.02 - Mixing webhook and poll delivery modes on the same tenant/group/topic follows the constraint-check setting (${version})`, async ({
+    test(`08.07.02 - Mixing webhook and poll delivery modes on the same tenant/group/topic follows the constraint-check setting (${version})`, async ({
       consentAdminEventApi,
     }) => {
       const topicA = await seedActiveTopicViaApi(consentAdminEventApi, `mixed-mode-a-${version}`)
@@ -110,7 +110,7 @@ for (const version of ['v1', 'v1.1'] as const) {
       expect(webhookConflict.status()).toBe(constraintsEnabled ? 409 : 201)
     })
 
-    test(`09.07.03 - An active or deleted subscription cannot be re-verified (${version})`, async ({ consentAdminEventApi }) => {
+    test(`08.07.03 - An active or deleted subscription cannot be re-verified (${version})`, async ({ consentAdminEventApi }) => {
       // Two separate topics, not one shared topic: every subscription's groupId is currently
       // forced to the org's own id server-side (see eventNotificationSetup.ts), so two
       // same-filter poll subscriptions on the very same topic would collide as duplicates.
@@ -130,7 +130,7 @@ for (const version of ['v1', 'v1.1'] as const) {
       expect(deletedVerify.status()).toBe(404)
     })
 
-    test(`09.07.04 - Deleting a subscription soft-deletes it while preserving its record (${version})`, async ({
+    test(`08.07.04 - Deleting a subscription soft-deletes it while preserving its record (${version})`, async ({
       consentAdminEventApi,
     }) => {
       const topic = await seedActiveTopicViaApi(consentAdminEventApi, `sub-delete-${version}`)
@@ -152,7 +152,7 @@ for (const version of ['v1', 'v1.1'] as const) {
       expect(eventsResponse.ok()).toBe(true)
     })
 
-    test(`09.07.05 - A subscription with a pending delivery cannot be deleted (${version})`, async ({ consentAdminEventApi }) => {
+    test(`08.07.05 - A subscription with a pending delivery cannot be deleted (${version})`, async ({ consentAdminEventApi }) => {
       // A POLL subscription's own delivery stays `pending` until it's consumed via the poll
       // endpoint (SubscriptionServiceImpl.deleteSubscription checks
       // subscriptionDAO.hasPendingOrInFlightDeliveries) - the reliable, receiver-free way to get a
@@ -178,7 +178,7 @@ for (const version of ['v1', 'v1.1'] as const) {
       expect((await getResponse.json()).status).toBe('active')
     })
 
-    test(`09.07.06 - Deleting an already-deleted subscription returns not found (${version})`, async ({ consentAdminEventApi }) => {
+    test(`08.07.06 - Deleting an already-deleted subscription returns not found (${version})`, async ({ consentAdminEventApi }) => {
       const topic = await seedActiveTopicViaApi(consentAdminEventApi, `sub-delete-twice-${version}`)
       const subscription = await seedPollSubscriptionViaApi(consentAdminEventApi, topic.name)
 
@@ -189,7 +189,7 @@ for (const version of ['v1', 'v1.1'] as const) {
       expect(secondDelete.status()).toBe(404)
     })
 
-    test(`09.07.07 - Registering with empty topics or duplicate topic names is rejected (${version})`, async ({
+    test(`08.07.07 - Registering with empty topics or duplicate topic names is rejected (${version})`, async ({
       consentAdminEventApi,
     }) => {
       const emptyResponse = await consentAdminEventApi.createSubscription({
@@ -212,7 +212,7 @@ for (const version of ['v1', 'v1.1'] as const) {
       expect((await duplicateNamesResponse.json()).description).toContain('Topics must contain unique non-blank names')
     })
 
-    test(`09.07.08 - Registering with a non-existent or inactive topic is rejected (${version})`, async ({
+    test(`08.07.08 - Registering with a non-existent or inactive topic is rejected (${version})`, async ({
       consentAdminEventApi,
     }) => {
       const activeTopic = await seedActiveTopicViaApi(consentAdminEventApi, `sub-valid-topic-${version}`)
@@ -226,7 +226,7 @@ for (const version of ['v1', 'v1.1'] as const) {
       expect((await response.json()).description).toContain('A requested topic is not active in this organization')
     })
 
-    test(`09.07.09 - Multi-topic subscriptions containing user lifecycle topics require the all purpose filter (${version})`, async ({
+    test(`08.07.09 - Multi-topic subscriptions containing user lifecycle topics require the all purpose filter (${version})`, async ({
       consentAdminEventApi,
     }) => {
       // user.data.change is shared by every run in the org; running both API versions in
@@ -267,7 +267,7 @@ for (const version of ['v1', 'v1.1'] as const) {
       await consentAdminEventApi.deleteSubscription((await accepted.json()).subscriptionId)
     })
 
-    test(`09.07.10 - Mixing delivery modes across a shared topic in a multi-topic subscription follows the constraint-check setting (${version})`, async ({
+    test(`08.07.10 - Mixing delivery modes across a shared topic in a multi-topic subscription follows the constraint-check setting (${version})`, async ({
       consentAdminEventApi,
     }) => {
       const topicA = await seedActiveTopicViaApi(consentAdminEventApi, `overlap-a-${version}`)
@@ -297,7 +297,7 @@ for (const version of ['v1', 'v1.1'] as const) {
       expect(pollConflict.status()).toBe(constraintsEnabled ? 409 : 201)
     })
 
-    test(`09.07.11 - Multiple poll subscriptions on the same topic each receive their own delivery for a published event (${version})`, async ({
+    test(`08.07.11 - Multiple poll subscriptions on the same topic each receive their own delivery for a published event (${version})`, async ({
       consentAdminEventApi,
     }) => {
       test.skip(

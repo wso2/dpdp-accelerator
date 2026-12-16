@@ -43,7 +43,7 @@ import { expectDashboardCounts } from '../../utils/dashboardCounts'
  * ConsentManagerImpl.computeConsentStatus).
  */
 test.describe('User dashboard consent relations', () => {
-  test('10.02.01 - The dashboard counts every consent the user is the subject or an authorizer of, once each, and no others', async ({
+  test('09.02.01 - The dashboard counts every consent the user is the subject or an authorizer of, once each, and no others', async ({
     throwawayAccounts,
     consentAdminConsentApi,
     target,
@@ -104,7 +104,7 @@ test.describe('User dashboard consent relations', () => {
    * Four consents, one per kind of change, each ending in a different state - so every card
    * belongs to exactly one scenario and a wrong number names the one that broke.
    */
-  test("10.02.02 - Consent state changes by any party are reflected on every party's dashboard", async ({
+  test("09.02.02 - Consent state changes by any party are reflected on every party's dashboard", async ({
     throwawayAccounts,
     consentAdminConsentApi,
     target,

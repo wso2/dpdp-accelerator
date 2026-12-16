@@ -49,7 +49,7 @@ function decodeJwsClaims(token: string): Record<string, unknown> {
 test.describe('Event Notifications V1.1 API features', () => {
   test.use({ eventApiVersion: 'v1.1' })
 
-  test('09.13.01 - V1.1 split read returns delivery details without history and attempts via history endpoint', async ({
+  test('08.13.01 - V1.1 split read returns delivery details without history and attempts via history endpoint', async ({
     consentAdminEventApi,
   }) => {
     const topic = await seedActiveTopicViaApi(consentAdminEventApi, 'v1-1-split-read')
@@ -87,7 +87,7 @@ test.describe('Event Notifications V1.1 API features', () => {
     expect(Array.isArray(historyBody.history)).toBe(true)
   })
 
-  test('09.13.02 - V1.1 publish without group-id header and poll with signature headers', async ({
+  test('08.13.02 - V1.1 publish without group-id header and poll with signature headers', async ({
     browser,
     consentAdminEventApi,
     request,
@@ -146,7 +146,7 @@ test.describe('Event Notifications V1.1 API features', () => {
     expect(matchingClaim, `Expected polled sets to include published event ${eventId}`).toBeTruthy()
   })
 
-  test('09.13.03 - Manual retry on a poll delivery is rejected with 409 Conflict', async ({
+  test('08.13.03 - Manual retry on a poll delivery is rejected with 409 Conflict', async ({
     consentAdminEventApi,
   }) => {
     const topic = await seedActiveTopicViaApi(consentAdminEventApi, 'v1-1-poll-retry')
@@ -167,7 +167,7 @@ test.describe('Event Notifications V1.1 API features', () => {
     expect(errorBody.code).toBe('EN-4003')
   })
 
-  test('09.13.04 - Access control on /v1.1/deliveries/* requires notifications:subscriptions:read', async ({
+  test('08.13.04 - Access control on /v1.1/deliveries/* requires notifications:subscriptions:read', async ({
     browser,
     request,
     target,
@@ -220,7 +220,7 @@ test.describe('Event Notifications V1.1 API features', () => {
     expect(allowedHistory.status()).toBe(200)
   })
 
-  test('09.13.05 - Webhook completion records evidence, rejects invalid signatures and duplicate completions', async ({
+  test('08.13.05 - Webhook completion records evidence, rejects invalid signatures and duplicate completions', async ({
     browser,
     consentAdminEventApi,
     request,
@@ -312,7 +312,7 @@ test.describe('Event Notifications V1.1 API features', () => {
     }
   })
 
-  test('09.13.06 - Creating a consent publishes a consent.create event with the resolved status', async ({
+  test('08.13.06 - Creating a consent publishes a consent.create event with the resolved status', async ({
     browser,
     consentAdminConsentApi,
     consentAdminEventApi,

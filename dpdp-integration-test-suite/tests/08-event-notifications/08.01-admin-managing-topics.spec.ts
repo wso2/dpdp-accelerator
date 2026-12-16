@@ -55,7 +55,7 @@ async function filterByStatusAndAwaitLoad(
  */
 test.describe('Admin managing Topics', () => {
   test.describe('Creating Topics', () => {
-    test('09.01.01 - Creates a user topic through the Create Topic dialog', async ({ browser }) => {
+    test('08.01.01 - Creates a user topic through the Create Topic dialog', async ({ browser }) => {
       const page = await loginAsConsentAdmin(browser)
       try {
         const topicsPage = new TopicsPage(page)
@@ -77,7 +77,7 @@ test.describe('Admin managing Topics', () => {
       }
     })
 
-    test('09.01.02 - Leaving the topic name empty shows the required-field error and blocks submission', async ({
+    test('08.01.02 - Leaving the topic name empty shows the required-field error and blocks submission', async ({
       browser,
     }) => {
       const page = await loginAsConsentAdmin(browser)
@@ -109,7 +109,7 @@ test.describe('Admin managing Topics', () => {
       }
     })
 
-    test('09.01.03 - Creating a topic whose name already exists is rejected case-insensitively', async ({
+    test('08.01.03 - Creating a topic whose name already exists is rejected case-insensitively', async ({
       browser,
       consentAdminEventApi,
     }) => {
@@ -140,7 +140,7 @@ test.describe('Admin managing Topics', () => {
       }
     })
 
-    test('09.01.04 - Topic input is trimmed before persistence', async ({ browser, consentAdminEventApi }) => {
+    test('08.01.04 - Topic input is trimmed before persistence', async ({ browser, consentAdminEventApi }) => {
       const page = await loginAsConsentAdmin(browser)
       try {
         const topicsPage = new TopicsPage(page)
@@ -164,7 +164,7 @@ test.describe('Admin managing Topics', () => {
   })
 
   test.describe('Deleting Topics', () => {
-    test('09.01.05 - Deletes a user-created topic with no active subscriptions', async ({
+    test('08.01.05 - Deletes a user-created topic with no active subscriptions', async ({
       browser,
       consentAdminEventApi,
     }) => {

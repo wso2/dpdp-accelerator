@@ -116,7 +116,7 @@ The override file only names what it changes; it is merged into the defaults key
 | `personaRoles.user` / `.consentAdmin` | `dpdp-consent-user` / `dpdp-consent-admin` | The roles provisioning assigns. The accelerator creates the roles themselves; it never assigns membership. |
 | `webhook.receiverHost` | `null` | A host the Identity Server can actually reach over the network. Loopback is rejected outright by `EventNotificationUrlValidator`, so webhook tests skip themselves while this is unset. See [`AGENTS.md`](AGENTS.md), "Webhook-dependent tests". |
 | `webhook.allowPrivateNetwork` | `false` | Set `true` only once the deployment's `[dpdp_accelerator.event_notifications.webhook] allow_private_network_callback_targets` is also true - required whenever `receiverHost` is an RFC1918 address. |
-| `webhook.baseBackoffSecondsOverride` / `.maxRetriesOverride` | `null` | Set to whatever the deployment's `base_backoff_seconds`/`max_retries` were shortened to - opt-in for the two retry-timing tests in `09.10-webhook-delivery-api.spec.ts`, which take minutes at the real defaults. See [`AGENTS.md`](AGENTS.md), "Webhook-dependent tests". |
+| `webhook.baseBackoffSecondsOverride` / `.maxRetriesOverride` | `null` | Set to whatever the deployment's `base_backoff_seconds`/`max_retries` were shortened to - opt-in for the two retry-timing tests in `08.10-webhook-delivery-api.spec.ts`, which take minutes at the real defaults. See [`AGENTS.md`](AGENTS.md), "Webhook-dependent tests". |
 | `consentExpiry.schedulerPollTimeoutMs` | `null` | Opt-in. The real `ConsentExpiryJob` defaults to a daily cron, far too slow to wait on; set this only after switching the deployment's `[dpdp_accelerator.consent_expiry]` to `schedule_mode = "interval"` with a short `interval_seconds` and restarting the server. Unset skips that one test; every other consent-expiry test triggers reconciliation via a mutation and runs regardless. CI does this automatically - see `scripts/enable-fast-consent-expiry.sh`. |
 
 The passwords the personas need are not committed - `setup-local.sh` generates one and writes it
@@ -141,7 +141,7 @@ regression surfaces within a day rather than only at the next weekly or release 
 `.github/workflows/e2e.yml` (the reusable job every one of the above calls) also resolves the
 runner's own private IP as `WEBHOOK_RECEIVER_HOST` and runs
 `scripts/enable-webhook-callbacks.sh` against the deployed `deployment.toml`, so
-`tests/09-event-notifications`'s real webhook-delivery tests run in every one of these workflows
+`tests/08-event-notifications`'s real webhook-delivery tests run in every one of these workflows
 too - see [`AGENTS.md`](AGENTS.md), "Webhook-dependent tests", for what that script changes and
 why.
 
@@ -174,10 +174,9 @@ Equivalent npm scripts:
 | `npm run test:consents` | `tests/04-consents` |
 | `npm run test:authorization` | `tests/05-authorization` |
 | `npm run test:multi-tenancy` | `tests/06-multi-tenancy` |
-| `npm run test:account` | `tests/07-account` |
-| `npm run test:complaints` | `tests/08-complaints` |
-| `npm run test:event-notifications` | `tests/09-event-notifications` |
-| `npm run test:dashboard` | `tests/10-dashboard` |
+| `npm run test:complaints` | `tests/07-complaints` |
+| `npm run test:event-notifications` | `tests/08-event-notifications` |
+| `npm run test:dashboard` | `tests/09-dashboard` |
 | `npm run test:ui` | any of the above, in Playwright's [UI mode](https://playwright.dev/docs/test-ui-mode) |
 | `npm run report` | opens the last HTML report |
 
@@ -231,10 +230,9 @@ Test IDs are derived from location — `<area>.<file>.<test>`, so `04.06.04` is 
 | `04-consents/` | 50 | Consent records: user and admin registries (view/search/act), consent history, expiry reconciliation |
 | `05-authorization/` | 8 | The global route-guard and sidebar-visibility mechanism, per persona's scopes |
 | `06-multi-tenancy/` | 1 | Cross-tenant Purpose data isolation - "multi-tenant" project only |
-| `07-account/` | 5 | Self-service account deletion, and who is offered it. Destructive, so each test uses its own throwaway user |
-| `08-complaints/` | 44 | Grievance redressal: the Data Principal's list and the officer's queue — submit, view, search, reply, resolve, authorization |
-| `09-event-notifications/` | 60 | Topics, subscriptions, event publishing and fan-out, webhook delivery, authorization and tenant isolation |
-| `10-dashboard/` | 9 | Dashboard counts and links: per-state and per-relation consent counts and complaint counts for throwaway users, the admin view's shape |
+| `07-complaints/` | 44 | Grievance redressal: the Data Principal's list and the officer's queue — submit, view, search, reply, resolve, authorization |
+| `08-event-notifications/` | 60 | Topics, subscriptions, event publishing and fan-out, webhook delivery, authorization and tenant isolation |
+| `09-dashboard/` | 9 | Dashboard counts and links: per-state and per-relation consent counts and complaint counts for throwaway users, the admin view's shape |
 
 A filename ending `-api.spec.ts` drives no browser at all.
 

@@ -33,7 +33,7 @@ import { uniqueMarker } from '../../utils/testData'
  * coverage - see TEST-SCENARIOS.md, "Known gaps".
  */
 test.describe('Real-world complaint scenarios (UI)', () => {
-  test('08.09.01 - A citizen replying to a Resolved complaint posts the message and reopens it', async ({
+  test('07.09.01 - A citizen replying to a Resolved complaint posts the message and reopens it', async ({
     browser,
   }) => {
     // ComplaintDetailPage.tsx's onSend attaches toStatus AWAITING_INTERNAL_REVIEW for both
@@ -99,7 +99,7 @@ test.describe('Real-world complaint scenarios (UI)', () => {
     await officerPage.context().close()
   })
 
-  test('08.09.02 - A multi-round officer/citizen exchange leaves the whole thread visible to both sides', async ({
+  test('07.09.02 - A multi-round officer/citizen exchange leaves the whole thread visible to both sides', async ({
     browser,
     userComplaintApi,
   }) => {
@@ -111,7 +111,7 @@ test.describe('Real-world complaint scenarios (UI)', () => {
     // rows from before the comment that had just been posted. The message appeared to vanish
     // until some later request happened to reuse a connection with a newer snapshot.
     //
-    // What makes this catch it where 08.07.01's single reply does not: several rounds, each read
+    // What makes this catch it where 07.07.01's single reply does not: several rounds, each read
     // back from BOTH surfaces, and every read asserting the entire thread so far rather than only
     // the newest line. A single reply read back once can land on the very connection that just
     // committed it and pass while the bug is present. It is still probabilistic - which pooled
@@ -122,7 +122,7 @@ test.describe('Real-world complaint scenarios (UI)', () => {
     // complaint row itself: a transition recorded FROM_STATUS=OPEN long after the complaint had
     // moved on, because requireComplaint read it from a pinned snapshot.
     //
-    // Many full-page navigations, each forcing a silent OIDC re-auth round trip (see 08.05.01) -
+    // Many full-page navigations, each forcing a silent OIDC re-auth round trip (see 07.05.01) -
     // the default 30s timeout is nowhere near enough once that compounds over five rounds.
     test.setTimeout(180_000)
 

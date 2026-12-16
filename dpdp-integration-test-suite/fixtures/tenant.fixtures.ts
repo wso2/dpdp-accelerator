@@ -33,7 +33,7 @@ import { uniqueMarker, uniqueTenantDomain } from '../utils/testData'
 import { test as base } from './auth.fixtures'
 
 /**
- * Everything tests/09-event-notifications needs about the one throwaway tenant this worker
+ * Everything tests/08-event-notifications needs about the one throwaway tenant this worker
  * created: its domain, its owner persona, and ready-made API clients bound to the owner's auth,
  * tenant-qualified.
  */
@@ -46,8 +46,8 @@ export interface TenantContext {
    * has no admin items at all). */
   owner: Persona
   ownerConsentApi: ConsentApiClient
-  // Tenant-qualified the same way ownerConsentApi is - tests/09-event-notifications' tenant
-  // isolation file (09.11) uses this directly rather than re-deriving tenant-scoped headers of
+  // Tenant-qualified the same way ownerConsentApi is - tests/08-event-notifications' tenant
+  // isolation file (08.11) uses this directly rather than re-deriving tenant-scoped headers of
   // its own.
   ownerEventApi: EventNotificationApiClient
 }
@@ -55,7 +55,7 @@ export interface TenantContext {
 // `tenant`/`tenantB` are worker-scoped (see the `test.extend` call below), which Playwright's
 // fixture typing requires declaring as the *second* type parameter, separate from any per-test
 // fixtures - there are none needed here, hence the empty first type argument. `tenantB` exists
-// only for tests/09-event-notifications/09.11-tenant-isolation-api.spec.ts, which needs two
+// only for tests/08-event-notifications/08.11-tenant-isolation-api.spec.ts, which needs two
 // distinct tenants live at once (proving tenant A's data never leaks into tenant B's view and
 // vice versa) - every other multi-tenancy test in this suite only ever needed one.
 interface WorkerFixtures {
@@ -136,7 +136,7 @@ interface CreatedTenant {
 
 /**
  * The full create-tenant-then-assign-role setup, factored out so both the `tenant` and `tenantB`
- * fixtures below can share it - tests/09-event-notifications' tenant-isolation file needs two
+ * fixtures below can share it - tests/08-event-notifications' tenant-isolation file needs two
  * live tenants at once, everything else in this suite needs one. Returns the owner's captured
  * auth state rather than building API clients itself, so the caller (see the `tenant`/`tenantB`
  * fixtures below) owns and disposes the `APIRequestContext` those clients are bound to.
@@ -189,7 +189,7 @@ async function createTenant(browser: Browser): Promise<CreatedTenant> {
 
   // Step 3: log the owner into their own tenant-qualified portal for real, the same way
   // fixtures/auth.fixtures.ts does for the super tenant, and keep the resulting auth state
-  // around as ready-made, tenant-qualified API clients - tests/09-event-notifications uses
+  // around as ready-made, tenant-qualified API clients - tests/08-event-notifications uses
   // these to seed/verify records without needing their own login for every API call.
   const { page: ownerPortalPage, authState } = await loginToTenantPortal(browser, domain, owner)
   await ownerPortalPage.context().close()
@@ -224,12 +224,12 @@ export const test = base.extend<object, WorkerFixtures>({
     },
     // This setup chains three separate browser logins plus several UI wizards - the default
     // fixture timeout (tied to a single test's own timeout, 30s) is nowhere near enough. 120s was
-    // enough when 09.11 ran on its own but not with the full suite in flight: the Console login
+    // enough when 08.11 ran on its own but not with the full suite in flight: the Console login
     // alone budgets 80s of waits, and the worker that owns this fixture also pays for tenantB.
     { scope: 'worker', timeout: 240_000 },
   ],
 
-  // Only tests/09-event-notifications/09.11-tenant-isolation-api.spec.ts requests this fixture
+  // Only tests/08-event-notifications/08.11-tenant-isolation-api.spec.ts requests this fixture
   // (Playwright only runs a worker fixture's setup when some test in that worker actually uses
   // it), so no other spec pays createTenant's cost twice.
   tenantB: [
@@ -258,7 +258,7 @@ export async function loginAsTenantOwner(browser: Browser, tenant: TenantContext
 
 /**
  * Same login as loginAsTenantOwner, but also returns the owner's own bearer token - needed only
- * by tests/09-event-notifications/09.05-event-notifications-authorization.spec.ts's wrong-tenant-token check,
+ * by tests/08-event-notifications/08.05-event-notifications-authorization.spec.ts's wrong-tenant-token check,
  * which replays a genuinely valid token for tenant A against tenant B's API base URL. Every other
  * caller just needs the signed-in Page (loginAsTenantOwner above) or the ready-made
  * `ownerEventApi`/`ownerConsentApi` on TenantContext, both already tenant-qualified to the

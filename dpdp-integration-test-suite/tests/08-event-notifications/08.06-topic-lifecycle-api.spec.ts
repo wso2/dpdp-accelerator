@@ -29,7 +29,7 @@ for (const version of ['v1', 'v1.1'] as const) {
   test.describe(`Topic lifecycle rules (${version})`, () => {
     test.use({ eventApiVersion: version })
 
-    test(`09.06.01 - A topic with a live subscription cannot be deleted (${version})`, async ({
+    test(`08.06.01 - A topic with a live subscription cannot be deleted (${version})`, async ({
       consentAdminEventApi,
     }) => {
       const topic = await seedActiveTopicViaApi(consentAdminEventApi, `has-subscription-${version}`)
@@ -46,7 +46,7 @@ for (const version of ['v1', 'v1.1'] as const) {
       expect(stillThere?.status.toUpperCase()).toBe('ACTIVE')
     })
 
-    test(`09.06.02 - Deleting the same topic twice does not mutate it again (${version})`, async ({
+    test(`08.06.02 - Deleting the same topic twice does not mutate it again (${version})`, async ({
       consentAdminEventApi,
     }) => {
       const topic = await seedActiveTopicViaApi(consentAdminEventApi, `double-delete-${version}`)
@@ -62,7 +62,7 @@ for (const version of ['v1', 'v1.1'] as const) {
       expect(items.filter((t) => t.topicId === topic.topicId)).toHaveLength(1)
     })
 
-    test(`09.06.03 - Re-registering a previously deleted topic name creates a new topic (${version})`, async ({
+    test(`08.06.03 - Re-registering a previously deleted topic name creates a new topic (${version})`, async ({
       consentAdminEventApi,
     }) => {
       const original = await seedActiveTopicViaApi(consentAdminEventApi, `reused-name-${version}`)
@@ -83,7 +83,7 @@ for (const version of ['v1', 'v1.1'] as const) {
       expect(newRow?.status.toUpperCase()).toBe('ACTIVE')
     })
 
-    test(`09.06.04 - Any topic linked to a multi-topic subscription cannot be deleted until the subscription is deleted (${version})`, async ({
+    test(`08.06.04 - Any topic linked to a multi-topic subscription cannot be deleted until the subscription is deleted (${version})`, async ({
       consentAdminEventApi,
     }) => {
       const topicA = await seedActiveTopicViaApi(consentAdminEventApi, `multi-sub-guard-a-${version}`)

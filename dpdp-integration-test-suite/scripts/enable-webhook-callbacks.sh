@@ -17,7 +17,7 @@
 
 # Widens the DEPLOYED deployment.toml only (never the committed template) so a real webhook round
 # trip can run in CI, and shortens retry timing so the normally-slow retry-exhaustion tests
-# (09.10.01/09.10.02) finish quickly - see AGENTS.md, "Webhook-dependent tests".
+# (08.10.01/08.10.02) finish quickly - see AGENTS.md, "Webhook-dependent tests".
 #
 # Usage: ./enable-webhook-callbacks.sh <IS_HOME> <BASE_BACKOFF_SECONDS> <MAX_RETRIES>
 # The caller must set utils/config.ts's webhook.baseBackoffSecondsOverride/maxRetriesOverride to

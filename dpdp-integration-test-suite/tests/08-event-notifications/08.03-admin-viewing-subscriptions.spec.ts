@@ -29,7 +29,7 @@ import { SubscriptionDetailsPage } from '../../pages/SubscriptionDetailsPage'
  * list totals or emptiness.
  */
 test.describe('Admin viewing Subscriptions', () => {
-  test('09.03.01 - The subscription list renders configuration and accepts pagination', async ({
+  test('08.03.01 - The subscription list renders configuration and accepts pagination', async ({
     browser,
     consentAdminEventApi,
   }) => {
@@ -58,7 +58,7 @@ test.describe('Admin viewing Subscriptions', () => {
     }
   })
 
-  test('09.03.02 - Status and delivery-mode filters narrow the list and Clear restores it', async ({
+  test('08.03.02 - Status and delivery-mode filters narrow the list and Clear restores it', async ({
     browser,
     consentAdminEventApi,
   }) => {
@@ -125,7 +125,7 @@ test.describe('Admin viewing Subscriptions', () => {
     }
   })
 
-  test('09.03.03 - Searching by a partial subscription, topic, or callback value finds matching rows', async ({
+  test('08.03.03 - Searching by a partial subscription, topic, or callback value finds matching rows', async ({
     browser,
     consentAdminEventApi,
   }) => {
@@ -152,7 +152,7 @@ test.describe('Admin viewing Subscriptions', () => {
     }
   })
 
-  test('09.03.04 - Subscription details show configuration, timestamps, and deliveries', async ({
+  test('08.03.04 - Subscription details show configuration, timestamps, and deliveries', async ({
     browser,
     consentAdminEventApi,
   }) => {
@@ -205,7 +205,7 @@ test.describe('Admin viewing Subscriptions', () => {
     }
   })
 
-  test('09.03.05 - An unknown subscription id shows load failure without leaking data', async ({ browser }) => {
+  test('08.03.05 - An unknown subscription id shows load failure without leaking data', async ({ browser }) => {
     const page = await loginAsConsentAdmin(browser)
     try {
       const detailsPage = new SubscriptionDetailsPage(page)
@@ -218,11 +218,11 @@ test.describe('Admin viewing Subscriptions', () => {
       await page.context().close()
     }
     // Cross-tenant coverage (a real tenant-B subscription id read from tenant A) lives in
-    // 09.11-tenant-isolation-api.spec.ts (09.11.02) at the API level, using the two-tenant
+    // 08.11-tenant-isolation-api.spec.ts (08.11.02) at the API level, using the two-tenant
     // fixtures - not duplicated here to avoid paying for a second tenant's setup twice.
   })
 
-  test('09.03.06 - The subscriptions list and details view display multiple topic chips and support topic search', async ({
+  test('08.03.06 - The subscriptions list and details view display multiple topic chips and support topic search', async ({
     browser,
     consentAdminEventApi,
   }) => {

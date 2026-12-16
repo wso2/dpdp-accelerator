@@ -23,7 +23,7 @@ import { moveComplaintToStatusViaApi, seedComplaintViaApi } from '../../utils/co
 /**
  * Narrowing the officer's org-wide queue - ComplaintQueueFilters.tsx offers a status filter, a
  * priority filter, and a free-text search box, unlike the Data Principal's list (status filter
- * only, see 08.03-data-principal-searching-complaints.spec.ts).
+ * only, see 07.03-data-principal-searching-complaints.spec.ts).
  *
  * Status, priority, and search all filter server-side (ComplaintQueuePage.tsx passes them to
  * useManagedComplaintListQuery), so a match is found whatever page it lives on. Every test below
@@ -31,7 +31,7 @@ import { moveComplaintToStatusViaApi, seedComplaintViaApi } from '../../utils/co
  * own freshly-created complaint is reliably on the first page of an unsearched queue.
  */
 test.describe('Complaint Officer searching/filtering the queue (UI)', () => {
-  test('08.06.01 - Filtering by status shows a matching complaint and hides a non-matching one', async ({
+  test('07.06.01 - Filtering by status shows a matching complaint and hides a non-matching one', async ({
     browser,
     userComplaintApi,
     officerComplaintApi,
@@ -51,7 +51,7 @@ test.describe('Complaint Officer searching/filtering the queue (UI)', () => {
     await officerPage.context().close()
   })
 
-  test('08.06.02 - Filtering by priority shows a matching complaint and hides a non-matching one', async ({
+  test('07.06.02 - Filtering by priority shows a matching complaint and hides a non-matching one', async ({
     browser,
     userComplaintApi,
   }) => {
@@ -69,7 +69,7 @@ test.describe('Complaint Officer searching/filtering the queue (UI)', () => {
     await officerPage.context().close()
   })
 
-  test('08.06.03 - A resolved complaint shows in the default queue view and when filtering by "Resolved"', async ({
+  test('07.06.03 - A resolved complaint shows in the default queue view and when filtering by "Resolved"', async ({
     browser,
     userComplaintApi,
     officerComplaintApi,
@@ -93,7 +93,7 @@ test.describe('Complaint Officer searching/filtering the queue (UI)', () => {
     await officerPage.context().close()
   })
 
-  test('08.06.04 - Searching by reference id narrows the queue to that complaint', async ({
+  test('07.06.04 - Searching by reference id narrows the queue to that complaint', async ({
     browser,
     userComplaintApi,
   }) => {
@@ -111,7 +111,7 @@ test.describe('Complaint Officer searching/filtering the queue (UI)', () => {
     await officerPage.context().close()
   })
 
-  test("08.06.05 - Searching by the Data Principal's name narrows the queue to that principal's complaints", async ({
+  test("07.06.05 - Searching by the Data Principal's name narrows the queue to that principal's complaints", async ({
     browser,
     userComplaintApi,
   }) => {
@@ -130,7 +130,7 @@ test.describe('Complaint Officer searching/filtering the queue (UI)', () => {
     // other tests may also match, so this is "no row lacks the name" rather than an exact count.
     // One assertion over a filtered locator, never a loop over rows.nth(): the row count can
     // change between the count() and the assertion while the search's own refetch is still
-    // narrowing the table (see 09.02.02's identical fix).
+    // narrowing the table (see 08.02.02's identical fix).
     await expect(queuePage.rows.filter({ hasNotText: dataPrincipalName })).toHaveCount(0)
     await officerPage.context().close()
   })

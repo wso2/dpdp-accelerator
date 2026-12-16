@@ -32,11 +32,11 @@ import { seedActiveTopicViaApi, seedPollSubscriptionViaApi } from '../../utils/e
  * entries in deployment.toml for `/api/dpdp/event-notifications/v1/*` (see the module's own
  * README "Setup" section for the full scope list). `dpdp-consent-admin` holds every
  * `notifications:*` scope; `dpdp-consent-user` holds none - there is no dedicated persona
- * anywhere in this environment holding a strict subset (e.g. read-only), so 09.05.03 documents
+ * anywhere in this environment holding a strict subset (e.g. read-only), so 08.05.03 documents
  * that gap explicitly rather than asserting something this environment can't actually prove.
  */
 test.describe('Event Notification authorization and access control', () => {
-  test('09.05.01 - A Consent Admin sees and can open Events, Topics, and Subscriptions', async ({
+  test('08.05.01 - A Consent Admin sees and can open Events, Topics, and Subscriptions', async ({
     browser,
     consentAdminEventApi,
   }) => {
@@ -73,7 +73,7 @@ test.describe('Event Notification authorization and access control', () => {
     await adminPage.context().close()
   })
 
-  test('09.05.02 - A Data Principal without Event Notification scopes cannot access event routes', async ({
+  test('08.05.02 - A Data Principal without Event Notification scopes cannot access event routes', async ({
     browser,
     userEventApi,
   }) => {
@@ -102,7 +102,7 @@ test.describe('Event Notification authorization and access control', () => {
     expect((await userEventApi.listEvents()).status()).toBe(403)
   })
 
-  test('09.05.03 - A token without write scopes cannot perform write operations', async ({
+  test('08.05.03 - A token without write scopes cannot perform write operations', async ({
     consentAdminEventApi,
     userEventApi,
   }) => {
@@ -138,7 +138,7 @@ test.describe('Event Notification authorization and access control', () => {
   })
 
   tenantTest(
-    '09.05.04 - Missing, expired, or wrong-tenant tokens cannot access Event Notification APIs',
+    '08.05.04 - Missing, expired, or wrong-tenant tokens cannot access Event Notification APIs',
     async ({ browser, request, tenant }) => {
       // No token.
       const noTokenResponse = await request.get(eventNotificationsApiUrl('/topics'))

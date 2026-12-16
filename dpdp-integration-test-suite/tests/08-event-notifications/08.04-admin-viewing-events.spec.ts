@@ -17,7 +17,7 @@
  */
 
 // Imported from tenant.fixtures (a superset of auth.fixtures's `test`) rather than auth.fixtures
-// directly - only 09.04.05's cross-tenant half actually requests the worker-scoped `tenant`
+// directly - only 08.04.05's cross-tenant half actually requests the worker-scoped `tenant`
 // fixture, every other test here just uses the same consentAdminEventApi/loginAsConsentAdmin
 // auth.fixtures already provides.
 import { test, expect } from '../../fixtures/tenant.fixtures'
@@ -37,7 +37,7 @@ import { uniqueMarker } from '../../utils/testData'
  * what search-based assertions key off, since this environment never resets.
  */
 test.describe('Admin viewing and searching Events', () => {
-  test('09.04.01 - The Events list renders publication and delivery summary data with pagination', async ({
+  test('08.04.01 - The Events list renders publication and delivery summary data with pagination', async ({
     browser,
     consentAdminEventApi,
   }) => {
@@ -68,7 +68,7 @@ test.describe('Admin viewing and searching Events', () => {
     }
   })
 
-  test('09.04.02 - Search finds an event by a partial payload value', async ({ browser, consentAdminEventApi }) => {
+  test('08.04.02 - Search finds an event by a partial payload value', async ({ browser, consentAdminEventApi }) => {
     const topic = await seedActiveTopicViaApi(consentAdminEventApi, 'payload-search')
     // groupId MUST come from a seeded subscription's own returned groupId, never a caller-chosen
     // value directly (see README's "Bugs found" - EventEndpoint.listEvents hardcodes the caller's
@@ -104,7 +104,7 @@ test.describe('Admin viewing and searching Events', () => {
     }
   })
 
-  test('09.04.03 - Event details show exact payload, metadata, and subscription-specific deliveries', async ({
+  test('08.04.03 - Event details show exact payload, metadata, and subscription-specific deliveries', async ({
     browser,
     consentAdminEventApi,
   }) => {
@@ -162,7 +162,7 @@ test.describe('Admin viewing and searching Events', () => {
     }
   })
 
-  test('09.04.04 - An event with no matching subscribers shows the no-deliveries state', async ({
+  test('08.04.04 - An event with no matching subscribers shows the no-deliveries state', async ({
     browser,
     consentAdminEventApi,
   }) => {
@@ -180,7 +180,7 @@ test.describe('Admin viewing and searching Events', () => {
     }
   })
 
-  test('09.04.05 - An unknown or cross-tenant event id is not exposed', async ({ browser, tenant }) => {
+  test('08.04.05 - An unknown or cross-tenant event id is not exposed', async ({ browser, tenant }) => {
     const page = await loginAsConsentAdmin(browser)
     try {
       const detailsPage = new EventDetailsPage(page)

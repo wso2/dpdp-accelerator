@@ -24,11 +24,11 @@ import { expectDashboardCounts } from '../../utils/dashboardCounts'
 /**
  * The dashboard's per-status complaint counts. Complaints have no subject/authorizer split - the
  * self-service list is only ever the filer's own - so the cases are status bucketing and not
- * counting anyone else's. Exact for the same reason as 10.01: a throwaway account nothing else
+ * counting anyone else's. Exact for the same reason as 09.01: a throwaway account nothing else
  * files complaints as.
  */
 test.describe('User dashboard complaint counts', () => {
-  test("10.03.01 - Each complaint status card counts only the user's own complaints in that status", async ({
+  test("09.03.01 - Each complaint status card counts only the user's own complaints in that status", async ({
     throwawayAccounts,
     officerComplaintApi,
     userComplaintApi,
@@ -65,7 +65,7 @@ test.describe('User dashboard complaint counts', () => {
     })
   })
 
-  test('10.03.02 - "View all complaints" opens My Complaints', async ({ browser }) => {
+  test('09.03.02 - "View all complaints" opens My Complaints', async ({ browser }) => {
     const page = await loginAsUser(browser)
     const dashboard = new DashboardPage(page)
 

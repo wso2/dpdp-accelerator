@@ -39,7 +39,7 @@ for (const version of ['v1', 'v1.1'] as const) {
   test.describe(`Event Notification tenant isolation (${version})`, () => {
     test.use({ eventApiVersion: version })
 
-    test(`09.11.01 - Tenants with the same topic name receive separate topic identities and lists (${version})`, async ({
+    test(`08.11.01 - Tenants with the same topic name receive separate topic identities and lists (${version})`, async ({
       tenant,
       tenantB,
     }) => {
@@ -68,7 +68,7 @@ for (const version of ['v1', 'v1.1'] as const) {
       expect(itemsB.map((t) => t.topicId)).not.toContain(topicA.topicId)
     })
 
-    test(`09.11.02 - Tenant A cannot read, delete, verify, or list history for tenant B resources (${version})`, async ({
+    test(`08.11.02 - Tenant A cannot read, delete, verify, or list history for tenant B resources (${version})`, async ({
       tenant,
       tenantB,
     }) => {
@@ -102,7 +102,7 @@ for (const version of ['v1', 'v1.1'] as const) {
       expect((await stillThere.json()).status).toBe('active')
     })
 
-    test(`09.11.03 - A newly created tenant receives Event Notification authorization and default topics (${version})`, async ({
+    test(`08.11.03 - A newly created tenant receives Event Notification authorization and default topics (${version})`, async ({
       tenant,
     }) => {
       const api = tenant.ownerEventApi.withVersion(version)

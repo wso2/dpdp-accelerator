@@ -28,7 +28,7 @@ import { seedComplaintViaApi } from '../../utils/complaintSetup'
  * the `:any` complaint scopes.
  */
 test.describe('Complaint Officer viewing the queue and a case (UI)', () => {
-  test('08.05.01 - The queue table shows reference id, user, category, priority, status, SLA and updated columns', async ({
+  test('07.05.01 - The queue table shows reference id, user, category, priority, status, SLA and updated columns', async ({
     browser,
     userComplaintApi,
   }) => {
@@ -45,7 +45,7 @@ test.describe('Complaint Officer viewing the queue and a case (UI)', () => {
     await officerPage.context().close()
   })
 
-  test('08.05.02 - Opening a case from the queue navigates to its detail page showing the same reference id', async ({
+  test('07.05.02 - Opening a case from the queue navigates to its detail page showing the same reference id', async ({
     browser,
     userComplaintApi,
   }) => {
@@ -61,7 +61,7 @@ test.describe('Complaint Officer viewing the queue and a case (UI)', () => {
     await officerPage.context().close()
   })
 
-  test('08.05.03 - Navigating to an unknown case id shows the not-found state with a way back to the queue', async ({
+  test('07.05.03 - Navigating to an unknown case id shows the not-found state with a way back to the queue', async ({
     browser,
   }) => {
     const officerPage = await loginAsDpo(browser)
