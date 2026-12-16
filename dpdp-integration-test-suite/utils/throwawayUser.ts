@@ -95,7 +95,7 @@ export interface ThrowawayUser extends Persona {
 
 /**
  * Creates a user and assigns it the portal's regular-user role, so the session it signs in with
- * carries `account:self:delete` exactly the way a real portal user's does.
+ * carries the same scopes a real portal user's does.
  */
 export async function createThrowawayUser(
   roleName: string,

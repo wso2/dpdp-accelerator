@@ -28,6 +28,8 @@ import { UserProfileMenuPage } from '../../pages/UserProfileMenuPage'
  * assert who is offered the option, which is safe to run against the shared personas.
  */
 test.describe('Account deletion visibility (UI)', () => {
+  test.skip(true, 'The consent portal no longer offers self-service account deletion')
+
   test('07.02.01 - A user is offered account deletion in the profile menu', async ({ browser }) => {
     const userPage = await loginAsUser(browser)
     await userPage.goto('dashboard')
