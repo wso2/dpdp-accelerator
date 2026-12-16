@@ -80,6 +80,30 @@ public class EventAndAckDAOImplTest {
     }
 
     @Test
+    public void getEventByIdReturnsTopicName() throws Exception {
+        addEventOnNamedTopic("topic-2", "event-2");
+
+        assertEquals(new EventDAOImpl().getEventById(connection, "event-2", "org-1").get().getTopic(),
+                "orders.updated");
+    }
+
+    @Test
+    public void getEventByIdReturnsNameOfSoftDeletedTopic() throws Exception {
+        addEventOnNamedTopic("topic-2", "event-2");
+        connection.createStatement().execute("UPDATE TOPIC SET STATUS = 'deleted' WHERE TOPIC_ID = 'topic-2'");
+
+        assertEquals(new EventDAOImpl().getEventById(connection, "event-2", "org-1").get().getTopic(),
+                "orders.updated");
+    }
+
+    private void addEventOnNamedTopic(String topicId, String eventId) throws Exception {
+        connection.createStatement().execute("INSERT INTO TOPIC (TOPIC_ID, ORG_ID, NAME, STATUS) VALUES ('"
+                + topicId + "', 'org-1', 'orders.updated', 'active')");
+        assertTrue(new EventDAOImpl().addEvent(connection, new Event(eventId, "org-1", "group-1", topicId, "{}",
+                new Timestamp(System.currentTimeMillis()))));
+    }
+
+    @Test
     public void deliveryAckCanBeInsertedAndRead() {
         DeliveryAckDAOImpl dao = new DeliveryAckDAOImpl();
         WebhookDeliveryAck ack = new WebhookDeliveryAck("ack-1", "delivery-1", "org-1",

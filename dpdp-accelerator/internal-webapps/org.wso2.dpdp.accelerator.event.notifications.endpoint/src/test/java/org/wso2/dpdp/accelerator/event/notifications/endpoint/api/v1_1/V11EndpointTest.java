@@ -195,6 +195,30 @@ public class V11EndpointTest {
     }
 
     @Test
+    public void deliveryListsReturnRetryAndCompletionFields() {
+        SubscriptionDeliveryDTO delivery = new SubscriptionDeliveryDTO("d1", "e1", "sub-1", "org-1", "t", "failed",
+                "webhook", 100L);
+        delivery.setNextRetryAt(200L);
+        delivery.setCompletionStatus("partial");
+        delivery.setCompletionEvidence("https://receiver.example/evidence");
+        delivery.setManualRetryAvailable(true);
+        PaginatedResult<SubscriptionDeliveryDTO> page = new PaginatedResult<>(Collections.singletonList(delivery), 1);
+        when(eventHandler.getEventDeliveries(eq("org-1"), eq("e1"), eq(20), eq(0))).thenReturn(page);
+        when(subscriptionHandler.listSubscriptionEvents("org-1", "sub-1", 20, 0)).thenReturn(page);
+
+        for (Response response : new Response[] {eventEndpoint.getEventDeliveries("e1", 20, 0),
+                subscriptionEndpoint.listSubscriptionDeliveries("sub-1", 20, 0)}) {
+            Delivery item = ((org.wso2.dpdp.accelerator.event.notifications.endpoint.v1_1.dto.DeliveryPage)
+                    response.getEntity()).getItems().get(0);
+            assertEquals(item.getSubscriptionId(), "sub-1");
+            assertEquals(item.getNextRetryAt(), Long.valueOf(200L));
+            assertEquals(item.getCompletionStatus(), "partial");
+            assertEquals(item.getCompletionEvidence(), "https://receiver.example/evidence");
+            assertEquals(item.getManualRetryAvailable(), Boolean.TRUE);
+        }
+    }
+
+    @Test
     public void eventEndpointOperations() {
         EventDTO dto = new EventDTO("e1", "org-1", "org-1", "t1", "{}", Collections.emptyList(), null, null);
         dto.setTopic("topic-name");

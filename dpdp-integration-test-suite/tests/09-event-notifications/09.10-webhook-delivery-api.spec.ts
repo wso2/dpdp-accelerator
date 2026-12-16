@@ -227,6 +227,21 @@ for (const version of ['v1', 'v1.1'] as const) {
       const statuses = (history.history as { httpStatus?: number }[]).map((attempt) => attempt.httpStatus)
       expect(statuses.every((status) => status === 503)).toBe(true)
       expect(statuses.length).toBeGreaterThan(1)
+
+      // The subscription's delivery list reports the same delivery state as the single read.
+      const listResponse = await consentAdminEventApi.listSubscriptionEvents(subscriptionId, { limit: 50 })
+      expect(listResponse.status(), await listResponse.text()).toBe(200)
+      const listItem = ((await listResponse.json()) as { items: Record<string, unknown>[] }).items.find(
+        (item) => item.deliveryId === delivery.deliveryId,
+      )
+      expect(listItem, `Expected the subscription's delivery list to include ${delivery.deliveryId}`).toBeTruthy()
+      expect(listItem?.subscriptionId).toBe(subscriptionId)
+      if (version === 'v1.1') {
+        expect(listItem?.manualRetryAvailable).toBe(true)
+        expect(listItem?.nextRetryAt).toBeFalsy()
+      } else {
+        expect(listItem).not.toHaveProperty('manualRetryAvailable')
+      }
     } finally {
       await receiver.stop()
     }

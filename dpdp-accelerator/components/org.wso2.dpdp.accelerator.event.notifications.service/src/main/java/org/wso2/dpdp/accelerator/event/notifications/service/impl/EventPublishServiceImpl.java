@@ -695,19 +695,7 @@ public class EventPublishServiceImpl implements EventPublishService {
                     totalOut);
             List<SubscriptionDeliveryDTO> dtoList = new ArrayList<>();
             for (SubscriptionDeliverySummary summary : summaries) {
-                dtoList.add(new SubscriptionDeliveryDTO(
-                        summary.getDeliveryId(),
-                        summary.getEventId(),
-                        summary.getSubscriptionId(),
-                        summary.getGroupId(),
-                        summary.getTopicName(),
-                        summary.getCurrentStatus() != null ? summary.getCurrentStatus()
-                                : DeliveryHistoryMapper.defaultStatus(summary.getDeliveryMode()),
-                        summary.getDeliveryMode() != null ? summary.getDeliveryMode()
-                                : DeliveryMode.WEBHOOK.getValue(),
-                        summary.getOccurredAt() != null ? summary.getOccurredAt().getTime()
-                                : (summary.getCreatedAt() != null ? summary.getCreatedAt().getTime()
-                                        : System.currentTimeMillis())));
+                dtoList.add(DeliveryHistoryMapper.toListItem(summary, getEventNotificationMaxRetries()));
             }
             return new PaginatedResult<>(dtoList, totalOut[0]);
         });
@@ -837,16 +825,7 @@ public class EventPublishServiceImpl implements EventPublishService {
                     conn, orgId.trim(), eventId.trim(), safeLimit, safeOffset, totalOut);
             List<SubscriptionDeliveryDTO> dtos = new ArrayList<>();
             for (SubscriptionDeliverySummary summary : summaries) {
-                SubscriptionDeliveryDTO dto = new SubscriptionDeliveryDTO(
-                        summary.getDeliveryId(),
-                        summary.getEventId(),
-                        summary.getSubscriptionId(),
-                        summary.getGroupId(),
-                        summary.getTopicName(),
-                        summary.getCurrentStatus(),
-                        summary.getDeliveryMode(),
-                        summary.getOccurredAt() != null ? summary.getOccurredAt().getTime() : 0L);
-                dtos.add(dto);
+                dtos.add(DeliveryHistoryMapper.toListItem(summary, getEventNotificationMaxRetries()));
             }
             return new PaginatedResult<>(dtos, totalOut[0]);
         });

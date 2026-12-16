@@ -54,6 +54,7 @@ public final class EventNotificationDBColumns {
     public static final String SHARED_SECRET = "SHARED_SECRET";
     public static final String STATUS = "STATUS";
     public static final String SUBSCRIPTION_ID = "SUBSCRIPTION_ID";
+    public static final String SUBSCRIPTION_STATUS = "SUBSCRIPTION_STATUS";
     public static final String TOPIC_ID = "TOPIC_ID";
     public static final String TOPIC_NAME = "TOPIC_NAME";
     public static final String UPDATED_AT = "UPDATED_AT";

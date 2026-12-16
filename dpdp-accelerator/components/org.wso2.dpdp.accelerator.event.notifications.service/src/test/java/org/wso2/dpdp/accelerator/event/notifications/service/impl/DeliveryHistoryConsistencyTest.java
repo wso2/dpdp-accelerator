@@ -22,6 +22,7 @@ import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 import org.wso2.dpdp.accelerator.common.config.DPDPConfigurationService;
+import org.wso2.dpdp.accelerator.common.constant.DPDPCommonConstants;
 import org.wso2.dpdp.accelerator.common.persistence.JDBCPersistenceManager;
 import org.wso2.dpdp.accelerator.event.notifications.dao.DeliveryAckDAO;
 import org.wso2.dpdp.accelerator.event.notifications.dao.DeliveryDAO;
@@ -32,8 +33,10 @@ import org.wso2.dpdp.accelerator.event.notifications.dao.model.PollDelivery;
 import org.wso2.dpdp.accelerator.event.notifications.dao.model.Subscription;
 import org.wso2.dpdp.accelerator.event.notifications.dao.model.SubscriptionDeliverySummary;
 import org.wso2.dpdp.accelerator.event.notifications.dao.model.WebhookDelivery;
+import org.wso2.dpdp.accelerator.event.notifications.dao.model.WebhookDeliveryAck;
 import org.wso2.dpdp.accelerator.event.notifications.dao.model.WebhookDeliveryAudit;
 import org.wso2.dpdp.accelerator.event.notifications.service.dto.SubscriptionDeliveryAttemptDTO;
+import org.wso2.dpdp.accelerator.event.notifications.service.dto.SubscriptionDeliveryDTO;
 import org.wso2.dpdp.accelerator.event.notifications.service.dto.SubscriptionEventHistoryDTO;
 
 import java.lang.reflect.Field;
@@ -41,12 +44,15 @@ import java.sql.Connection;
 import java.sql.Timestamp;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 
 import javax.sql.DataSource;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -54,6 +60,7 @@ import static org.mockito.Mockito.when;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertNull;
+import static org.testng.Assert.assertTrue;
 
 public class DeliveryHistoryConsistencyTest {
 
@@ -252,6 +259,136 @@ public class DeliveryHistoryConsistencyTest {
         assertEquals(delivery.getCompletionStatus(), "err");
         assertEquals(delivery.getCompletionEvidence(), "INVALID_PAYLOAD: Failed to parse JSON body");
         assertNull(delivery.getHistory());
+    }
+
+    @Test
+    public void everyDeliveryListBuildsTheSameItem() {
+        List<SubscriptionDeliverySummary> rows = Collections.singletonList(new SubscriptionDeliverySummary(
+                DELIVERY_ID, "event-1", SUBSCRIPTION_ID, "group-1", "orders.updated", "pending", "poll",
+                new Timestamp(100), new Timestamp(50), null));
+        when(deliveryDAO.listSubscriptionDeliveries(any(Connection.class), eq(ORG_ID), eq(SUBSCRIPTION_ID), anyInt(),
+                anyInt(), any(int[].class))).thenReturn(rows);
+        when(deliveryDAO.listEventDeliveries(any(Connection.class), eq(ORG_ID), eq("event-1"), anyInt(), anyInt(),
+                any(int[].class))).thenReturn(rows);
+        when(deliveryDAO.listOrgDeliveries(any(Connection.class), eq(ORG_ID), nullable(String.class),
+                nullable(String.class), nullable(String.class), nullable(String.class), nullable(String.class),
+                anyInt(), anyInt(), any(int[].class))).thenReturn(rows);
+
+        SubscriptionDeliveryDTO fromSubscription = subscriptionService.listSubscriptionEvents(ORG_ID, SUBSCRIPTION_ID,
+                10, 0).getItems().get(0);
+        SubscriptionDeliveryDTO fromEvent = eventService.getEventDeliveries(ORG_ID, "event-1", 10, 0)
+                .getItems().get(0);
+        SubscriptionDeliveryDTO fromOrg = eventService.listOrgDeliveries(ORG_ID, null, null, null, null, null, 10, 0)
+                .getItems().get(0);
+
+        assertSameListItem(fromSubscription, fromEvent);
+        assertSameListItem(fromSubscription, fromOrg);
+        assertEquals(fromSubscription.getSubscriptionId(), SUBSCRIPTION_ID);
+        assertEquals(fromSubscription.getGroupId(), "group-1");
+    }
+
+    private void assertSameListItem(SubscriptionDeliveryDTO actual, SubscriptionDeliveryDTO expected) {
+        assertEquals(actual.getDeliveryId(), expected.getDeliveryId());
+        assertEquals(actual.getEventId(), expected.getEventId());
+        assertEquals(actual.getSubscriptionId(), expected.getSubscriptionId());
+        assertEquals(actual.getGroupId(), expected.getGroupId());
+        assertEquals(actual.getTopic(), expected.getTopic());
+        assertEquals(actual.getCurrentStatus(), expected.getCurrentStatus());
+        assertEquals(actual.getDeliveryMode(), expected.getDeliveryMode());
+        assertEquals(actual.getOccurredAt(), expected.getOccurredAt());
+    }
+
+    @Test
+    public void listItemOffersManualRetryWhenSingleReadDoes() {
+        int attempts = DPDPCommonConstants.DEFAULT_EVENT_NOTIFICATIONS_MAX_RETRIES + 1;
+        SubscriptionDeliveryDTO item = listItemMatchingSingleRead(
+                webhookRow("failed", attempts, null, "active"),
+                new WebhookDelivery(DELIVERY_ID, SUBSCRIPTION_ID, "event-1", "failed", attempts, null, null, null,
+                        null), null, null);
+        assertTrue(item.isManualRetryAvailable());
+        assertNull(item.getNextRetryAt());
+        assertNull(item.getCompletionStatus());
+    }
+
+    @Test
+    public void listItemWithholdsManualRetryForInactiveSubscription() {
+        subscriptionDAO.getSubscriptionById(connection, SUBSCRIPTION_ID, ORG_ID).get().setStatus("paused");
+        int attempts = DPDPCommonConstants.DEFAULT_EVENT_NOTIFICATIONS_MAX_RETRIES + 1;
+        SubscriptionDeliveryDTO item = listItemMatchingSingleRead(
+                webhookRow("failed", attempts, null, "paused"),
+                new WebhookDelivery(DELIVERY_ID, SUBSCRIPTION_ID, "event-1", "failed", attempts, null, null, null,
+                        null), null, null);
+        assertFalse(item.isManualRetryAvailable());
+    }
+
+    @Test
+    public void listItemCarriesNextRetryAt() {
+        SubscriptionDeliveryDTO item = listItemMatchingSingleRead(
+                webhookRow("pending", 1, new Timestamp(5000), "active"),
+                new WebhookDelivery(DELIVERY_ID, SUBSCRIPTION_ID, "event-1", "pending", 1, new Timestamp(5000), null,
+                        null, null), null, null);
+        assertEquals(item.getNextRetryAt(), Long.valueOf(5000));
+        assertFalse(item.isManualRetryAvailable());
+    }
+
+    @Test
+    public void listItemCarriesWebhookAcknowledgement() {
+        SubscriptionDeliverySummary row = webhookRow("completed", 1, null, "active");
+        row.setCompletionStatus("partial");
+        row.setCompletionEvidence("https://example.com/evidence");
+        SubscriptionDeliveryDTO item = listItemMatchingSingleRead(row,
+                new WebhookDelivery(DELIVERY_ID, SUBSCRIPTION_ID, "event-1", "completed", 1, null, null, null, null),
+                new WebhookDeliveryAck("ack-1", DELIVERY_ID, null, "partial", "https://example.com/evidence"), null);
+        assertEquals(item.getCompletionStatus(), "partial");
+        assertEquals(item.getCompletionEvidence(), "https://example.com/evidence");
+    }
+
+    @Test
+    public void listItemCarriesPollErrorAsCompletionEvidence() {
+        SubscriptionDeliverySummary row = new SubscriptionDeliverySummary(DELIVERY_ID, "event-1", SUBSCRIPTION_ID,
+                "group-1", "topic-1", "err", "poll", new Timestamp(100), new Timestamp(50), null);
+        row.setSubscriptionStatus("active");
+        row.setErrorCode("E1");
+        row.setErrorDetail("bad payload");
+        SubscriptionDeliveryDTO item = listItemMatchingSingleRead(row, null, null,
+                new PollDelivery(DELIVERY_ID, ORG_ID, SUBSCRIPTION_ID, "event-1", "err", "E1", "bad payload",
+                        new Timestamp(100), new Timestamp(150)));
+        assertEquals(item.getCompletionStatus(), "err");
+        assertEquals(item.getCompletionEvidence(), "E1: bad payload");
+        assertFalse(item.isManualRetryAvailable());
+    }
+
+    /** Lists the row through the event-level list and checks it against the single read of the same state. */
+    private SubscriptionDeliveryDTO listItemMatchingSingleRead(SubscriptionDeliverySummary row,
+            WebhookDelivery webhook, WebhookDeliveryAck ack, PollDelivery poll) {
+        when(deliveryDAO.listEventDeliveries(any(Connection.class), eq(ORG_ID), eq("event-1"), anyInt(), anyInt(),
+                any(int[].class))).thenReturn(Collections.singletonList(row));
+        prepareSummary(row);
+        when(deliveryDAO.getWebhookDeliveryById(any(Connection.class), eq(DELIVERY_ID), eq(ORG_ID)))
+                .thenReturn(Optional.ofNullable(webhook));
+        when(deliveryAckDAO.getDeliveryAckByDeliveryId(any(Connection.class), eq(DELIVERY_ID), eq(ORG_ID)))
+                .thenReturn(Optional.ofNullable(ack));
+        when(deliveryDAO.getPollDeliveryById(any(Connection.class), eq(DELIVERY_ID), eq(ORG_ID)))
+                .thenReturn(Optional.ofNullable(poll));
+
+        SubscriptionDeliveryDTO item = eventService.getEventDeliveries(ORG_ID, "event-1", 10, 0).getItems().get(0);
+        SubscriptionEventHistoryDTO single = eventService.getDelivery(ORG_ID, DELIVERY_ID);
+
+        assertEquals(item.getNextRetryAt(), single.getNextRetryAt());
+        assertEquals(item.getCompletionStatus(), single.getCompletionStatus());
+        assertEquals(item.getCompletionEvidence(), single.getCompletionEvidence());
+        assertEquals(item.isManualRetryAvailable(), single.isManualRetryAvailable());
+        return item;
+    }
+
+    private SubscriptionDeliverySummary webhookRow(String status, int attempts, Timestamp nextRetryAt,
+            String subscriptionStatus) {
+        SubscriptionDeliverySummary row = new SubscriptionDeliverySummary(DELIVERY_ID, "event-1", SUBSCRIPTION_ID,
+                "group-1", "topic-1", status, "webhook", new Timestamp(100), new Timestamp(50), null);
+        row.setAttemptCount(attempts);
+        row.setNextRetryAt(nextRetryAt);
+        row.setSubscriptionStatus(subscriptionStatus);
+        return row;
     }
 
     private void prepareSummary(SubscriptionDeliverySummary summary) {

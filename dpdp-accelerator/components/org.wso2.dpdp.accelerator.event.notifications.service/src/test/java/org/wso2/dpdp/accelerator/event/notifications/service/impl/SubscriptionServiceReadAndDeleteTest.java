@@ -100,6 +100,23 @@ public class SubscriptionServiceReadAndDeleteTest {
         service.getSubscriptionEventHistory("org-1", "missing", "delivery");
     }
 
+    @Test
+    public void listSubscriptionEventsCarriesSubscriptionAndGroupIds() {
+        Subscription sub = subscription("sub-1", "topic-1", "active");
+        when(subscriptionDAO.getSubscriptionById(any(Connection.class), eq("sub-1"), eq("org-1")))
+                .thenReturn(Optional.of(sub));
+        when(deliveryDAO.listSubscriptionDeliveries(any(Connection.class), eq("org-1"), eq("sub-1"), anyInt(),
+                anyInt(), any(int[].class))).thenReturn(Collections.singletonList(new SubscriptionDeliverySummary(
+                        "d1", "e1", "sub-1", "group-1", "orders.updated", "pending", "poll", new Timestamp(100),
+                        new Timestamp(50), null)));
+
+        PaginatedResult<org.wso2.dpdp.accelerator.event.notifications.service.dto.SubscriptionDeliveryDTO> result =
+                service.listSubscriptionEvents("org-1", "sub-1", 10, 0);
+
+        assertEquals(result.getItems().get(0).getSubscriptionId(), "sub-1");
+        assertEquals(result.getItems().get(0).getGroupId(), "group-1");
+    }
+
     @Test(expectedExceptions = org.wso2.dpdp.accelerator.event.notifications.common.exception.service.EventNotificationServiceException.class)
     public void subscriptionHistoryReportsMissingDelivery() {
         Subscription sub = subscription("sub-1", "topic-1", "active");
