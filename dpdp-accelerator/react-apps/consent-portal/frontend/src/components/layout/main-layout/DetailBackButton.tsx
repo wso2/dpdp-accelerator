@@ -32,12 +32,7 @@ export interface DetailBackButtonProps {
   sx?: SxProps<Theme>
 }
 
-export default function DetailBackButton({
-  to,
-  label,
-  onClick,
-  sx,
-}: DetailBackButtonProps): React.JSX.Element {
+function DetailBackButton({ to, label, onClick, sx }: DetailBackButtonProps): React.JSX.Element {
   const { t } = useTranslation('common')
   const navigate = useNavigate()
 
@@ -76,3 +71,12 @@ export default function DetailBackButton({
     </Button>
   )
 }
+
+DetailBackButton.defaultProps = {
+  to: undefined,
+  label: undefined,
+  onClick: undefined,
+  sx: undefined,
+}
+
+export default DetailBackButton

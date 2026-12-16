@@ -69,19 +69,9 @@ jobs:
   # Style-only checks, deliberately outside the Maven build so a formatting nit
   # never blocks a local `mvn install`.
   #
-  # Two things this job does NOT do yet, both because the tree cannot pass them
-  # today and a permanently-red check is worse than no check:
-  #
-  #   - `npm ci` instead of `npm install`, which would additionally catch
-  #     package.json / package-lock.json drift. The committed lockfile has no
-  #     esbuild entries at all (vite 7.3.5 needs it, and package.json overrides
-  #     it to 0.28.1 for a CVE), so `npm ci` fails outright on it.
-  #   - `npm run lint`. There are 23 pre-existing ESLint violations
-  #     (react/require-default-props, class-methods-use-this, react-hooks and
-  #     friends) needing real code changes, and CLAUDE.md forbids disabling the
-  #     rules to paper over them.
-  #
-  # Both are tracked in #81; add the steps in the change that fixes them.
+  # `npm ci` rather than `npm install`, so package.json / package-lock.json drift
+  # fails here instead of being silently repaired. `npm run lint` runs alongside
+  # the formatting check; the tree is clean against both.
   frontend-quality:
     name: Frontend quality
     runs-on: ubuntu-latest
@@ -101,7 +91,10 @@ jobs:
           cache-dependency-path: dpdp-accelerator/react-apps/consent-portal/frontend/package-lock.json
 
       - name: Install
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint
+        run: npm run lint
 
       - name: Format check
         run: npm run format:check

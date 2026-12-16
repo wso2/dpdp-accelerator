@@ -36,7 +36,7 @@ import {
   Typography,
 } from '@wso2/oxygen-ui'
 import { Key, X, RefreshCw } from '@wso2/oxygen-ui-icons-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type {
   DeliveryMode,
@@ -48,6 +48,13 @@ import SubscriptionTopicPicker from './SubscriptionTopicPicker'
 import { supportsConsentPurposeFilter } from '../utils/topicCapabilities'
 import { MAX_SUBSCRIPTION_TOPICS } from '../constants'
 import SubscriptionPurposePicker from './SubscriptionPurposePicker'
+
+/** English fallbacks for the purpose filter modes, used until a translation loads. */
+const PURPOSE_FILTER_MODE_FALLBACKS: Record<string, string> = {
+  all: 'All Purposes',
+  specific: 'Specific Purposes',
+  all_except: 'All Except Purposes',
+}
 
 interface SubscriptionRegisterDialogProps {
   open: boolean
@@ -88,7 +95,11 @@ export default function SubscriptionRegisterDialog({
   const [purposesError, setPurposesError] = useState('')
   const [secretError, setSecretError] = useState('')
 
-  useEffect(() => {
+  // Reset the form when the dialog opens. Done during render rather than in an
+  // effect so the previous submission's values are never painted first.
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
     if (open) {
       setSelectedPurposes([])
       setPurposesError('')
@@ -98,7 +109,7 @@ export default function SubscriptionRegisterDialog({
       setSecretError('')
       setSharedSecret('')
     }
-  }, [open])
+  }
   const handleGenerateSecret = (): void => {
     setSharedSecret(generateRandomHexSecret())
     if (secretError) setSecretError('')
@@ -348,14 +359,7 @@ export default function SubscriptionRegisterDialog({
                   >
                     {PURPOSE_FILTER_MODES.map((mode) => (
                       <MenuItem key={mode} value={mode}>
-                        {t(
-                          `subscriptions.filterType.${mode}`,
-                          mode === 'all'
-                            ? 'All Purposes'
-                            : mode === 'specific'
-                              ? 'Specific Purposes'
-                              : 'All Except Purposes',
-                        )}
+                        {t(`subscriptions.filterType.${mode}`, PURPOSE_FILTER_MODE_FALLBACKS[mode])}
                       </MenuItem>
                     ))}
                   </Select>

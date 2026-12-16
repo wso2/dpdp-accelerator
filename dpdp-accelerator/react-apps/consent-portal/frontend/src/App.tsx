@@ -72,7 +72,7 @@ function AuthenticationGate({
 
   useEffect(() => {
     let cancelled = false
-    void (async () => {
+    ;(async () => {
       try {
         const ready = await ensureSignedIn()
         if (!cancelled && ready) {

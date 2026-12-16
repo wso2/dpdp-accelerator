@@ -55,15 +55,18 @@ export async function fetchSubscriptionById(subscriptionId: string): Promise<Sub
   )
 }
 
+function toTopics(payload: SubscriptionInput): string[] {
+  if (payload.topics && payload.topics.length > 0) {
+    return payload.topics
+  }
+
+  return payload.topic ? [payload.topic] : []
+}
+
 export async function createSubscription(payload: SubscriptionInput): Promise<SubscriptionRecord> {
   const body: Record<string, unknown> = {
     name: payload.name,
-    topics:
-      payload.topics && payload.topics.length > 0
-        ? payload.topics
-        : payload.topic
-          ? [payload.topic]
-          : [],
+    topics: toTopics(payload),
     filter: payload.filter,
     delivery: payload.delivery,
   }

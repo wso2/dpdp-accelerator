@@ -30,9 +30,7 @@ const topicsApi = vi.hoisted(() => ({
 
 const catalogApi = vi.hoisted(() => ({
   fetchPurposes: vi.fn(),
-  buildPurposeFilter: vi.fn((name: string, _type: string) =>
-    name ? `name co "${name}"` : undefined,
-  ),
+  buildPurposeFilter: vi.fn((name: string) => (name ? `name co "${name}"` : undefined)),
 }))
 
 vi.mock('../features/events/api/topicsApi', () => topicsApi)

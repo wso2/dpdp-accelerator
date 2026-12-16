@@ -99,6 +99,10 @@ function ConsentDetailsLoading({
   )
 }
 
+ConsentDetailsLoading.defaultProps = {
+  backPath: '/consents',
+}
+
 function ConsentDetailsPage({ variant = 'self' }: ConsentDetailsPageProps): React.JSX.Element {
   const { t } = useTranslation('common')
   const { id } = useParams<{ id: string }>()

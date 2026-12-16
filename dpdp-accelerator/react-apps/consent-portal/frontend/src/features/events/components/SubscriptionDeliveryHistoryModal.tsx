@@ -53,7 +53,7 @@ interface SubscriptionDeliveryHistoryModalProps {
   onClose: () => void
 }
 
-export default function SubscriptionDeliveryHistoryModal({
+function SubscriptionDeliveryHistoryModal({
   open,
   subscriptionId,
   deliveryId,
@@ -94,13 +94,15 @@ export default function SubscriptionDeliveryHistoryModal({
       </DialogTitle>
 
       <DialogContent sx={{ p: 3 }}>
-        {historyQuery.isLoading ? (
+        {historyQuery.isLoading && (
           <Box sx={{ display: 'grid', placeItems: 'center', py: 6 }}>
             <CircularProgress size={32} />
           </Box>
-        ) : historyQuery.isError || !historyData ? (
+        )}
+        {!historyQuery.isLoading && (historyQuery.isError || !historyData) && (
           <Alert severity="error">{t('subscriptions.deliveryHistory.loadFailed')}</Alert>
-        ) : (
+        )}
+        {!historyQuery.isLoading && !historyQuery.isError && historyData && (
           <Stack spacing={2} sx={{ mt: 1 }}>
             {(historyData.deliveryMode || 'webhook').toLowerCase() === 'webhook' ? (
               <CompletionEvidenceCard
@@ -202,3 +204,9 @@ export default function SubscriptionDeliveryHistoryModal({
     </Dialog>
   )
 }
+
+SubscriptionDeliveryHistoryModal.defaultProps = {
+  deliveryId: undefined,
+}
+
+export default SubscriptionDeliveryHistoryModal

@@ -70,6 +70,9 @@ export default defineConfig([
       'import/prefer-default-export': 'off',
       'import/no-extraneous-dependencies': ['error', { packageDir: [__dirname] }],
       'prettier/prettier': 'error',
+      // MUI's TextField takes both `inputProps` (the input element) and `InputProps`
+      // (the wrapper), so a case-insensitive duplicate check flags a false positive.
+      'react/jsx-no-duplicate-props': ['error', { ignoreCase: false }],
     },
   },
   {

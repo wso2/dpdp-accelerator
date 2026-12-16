@@ -129,7 +129,7 @@ function toRawResponse(error: unknown): RawResponse | undefined {
   if (!isRecord(error)) {
     return undefined
   }
-  const response = (error as { response?: unknown }).response
+  const { response } = error as { response?: unknown }
   if (!isRecord(response) || typeof (response as { status?: unknown }).status !== 'number') {
     return undefined
   }
@@ -172,7 +172,7 @@ async function requestRaw(path: string, options: RequestOptions): Promise<RawRes
 
   if (raw.status === 401) {
     // The SDK refreshes silently, so a 401 means the session is really gone.
-    void login()
+    login()
     throw payloadToError(raw.status, raw.data)
   }
 
