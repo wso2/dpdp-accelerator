@@ -90,6 +90,7 @@ public class EventDAOImpl implements EventDAO {
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     Event event = mapEvent(rs, false);
+                    event.setTopic(rs.getString(EventNotificationDBColumns.TOPIC_NAME));
                     event.setPurposes(getEventPurposes(conn, eventId, orgId));
                     return Optional.of(event);
                 }

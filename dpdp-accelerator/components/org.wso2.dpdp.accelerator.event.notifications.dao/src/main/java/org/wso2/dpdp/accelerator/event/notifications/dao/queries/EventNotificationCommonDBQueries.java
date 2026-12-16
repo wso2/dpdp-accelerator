@@ -298,7 +298,9 @@ public class EventNotificationCommonDBQueries {
     }
 
     public String getGetEventByIdQuery() {
-        return "SELECT EVENT_ID, ORG_ID, GROUP_ID, TOPIC_ID, PAYLOAD, CREATED_AT FROM EVENT WHERE EVENT_ID = ? AND ORG_ID = ?";
+        return "SELECT e.EVENT_ID, e.ORG_ID, e.GROUP_ID, e.TOPIC_ID, t.NAME AS TOPIC_NAME, e.PAYLOAD, e.CREATED_AT "
+                + "FROM EVENT e LEFT JOIN TOPIC t ON t.TOPIC_ID = e.TOPIC_ID AND t.ORG_ID = e.ORG_ID "
+                + "WHERE e.EVENT_ID = ? AND e.ORG_ID = ?";
     }
 
     public String getAddEventPurposeQuery() {

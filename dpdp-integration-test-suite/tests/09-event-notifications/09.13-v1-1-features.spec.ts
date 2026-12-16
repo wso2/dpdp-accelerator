@@ -144,6 +144,7 @@ test.describe('Event Notifications V1.1 API features', () => {
       return claims.txn === eventId && envelope?.eventId === eventId && envelope?.eventPayload?.marker === marker
     })
     expect(matchingClaim, `Expected polled sets to include published event ${eventId}`).toBeTruthy()
+    expect((matchingClaim?.payload as { topic?: string } | undefined)?.topic).toBe(topic.name)
   })
 
   test('09.13.03 - Manual retry on a poll delivery is rejected with 409 Conflict', async ({
