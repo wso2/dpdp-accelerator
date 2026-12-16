@@ -108,6 +108,17 @@ describe('authClient initialisation', () => {
     })
   })
 
+  it('reads the deployment configuration fresh from the server', async () => {
+    const { initAuth } = await loadAuthClient()
+
+    await initAuth()
+
+    const configRequest = vi
+      .mocked(fetch)
+      .mock.calls.find(([input]) => String(input).endsWith('/deployment.config.json'))
+    expect(configRequest?.[1]).toMatchObject({ cache: 'no-cache' })
+  })
+
   it('initialises once even when called concurrently', async () => {
     const { initAuth } = await loadAuthClient()
 
