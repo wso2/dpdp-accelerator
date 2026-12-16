@@ -38,7 +38,7 @@ export async function fetchAllActiveTopics(): Promise<TopicListResponse> {
     offset: 0,
   })
 
-  const total = firstPage.total
+  const { total } = firstPage
   const allItems = [...firstPage.items]
 
   if (total > PAGE_SIZE) {
@@ -58,20 +58,20 @@ export async function fetchAllActiveTopics(): Promise<TopicListResponse> {
       ),
     )
 
-    for (const page of remainingPages) {
+    remainingPages.forEach((page) => {
       allItems.push(...page.items)
-    }
+    })
   }
 
   // Defensive deduplication by topic name
   const seen = new Set<string>()
   const uniqueItems: TopicRecord[] = []
-  for (const item of allItems) {
+  allItems.forEach((item) => {
     if (!seen.has(item.name)) {
       seen.add(item.name)
       uniqueItems.push(item)
     }
-  }
+  })
 
   return {
     items: uniqueItems,
@@ -79,9 +79,7 @@ export async function fetchAllActiveTopics(): Promise<TopicListResponse> {
   }
 }
 
-export default function useSubscriptionTopicPicker(
-  _search?: string,
-): UseQueryResult<TopicListResponse> {
+export default function useSubscriptionTopicPicker(): UseQueryResult<TopicListResponse> {
   return useQuery({
     queryKey: ['topics', 'picker'],
     queryFn: fetchAllActiveTopics,

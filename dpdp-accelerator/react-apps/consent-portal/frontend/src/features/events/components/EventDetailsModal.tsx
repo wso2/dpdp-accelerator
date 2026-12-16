@@ -53,7 +53,7 @@ interface EventDetailsModalProps {
   onClose: () => void
 }
 
-export default function EventDetailsModal({
+function EventDetailsModal({
   open,
   event,
   onClose,
@@ -155,13 +155,15 @@ export default function EventDetailsModal({
           </Box>
 
           {/* Delivery Attempt History */}
-          {isHistoryLoading ? (
+          {isHistoryLoading && (
             <Box sx={{ display: 'grid', placeItems: 'center', py: 6 }}>
               <CircularProgress size={32} />
             </Box>
-          ) : isHistoryError ? (
+          )}
+          {!isHistoryLoading && isHistoryError && (
             <Alert severity="warning">{t('events.details.noHistory')}</Alert>
-          ) : (
+          )}
+          {!isHistoryLoading && !isHistoryError && (
             <Stack spacing={2}>
               {rawMode === 'webhook' ? (
                 <CompletionEvidenceCard
@@ -266,3 +268,9 @@ export default function EventDetailsModal({
     </Dialog>
   )
 }
+
+EventDetailsModal.defaultProps = {
+  event: undefined,
+}
+
+export default EventDetailsModal

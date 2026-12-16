@@ -38,7 +38,7 @@ interface CompletionEvidenceCardProps {
   defaultExpanded?: boolean
 }
 
-export default function CompletionEvidenceCard({
+function CompletionEvidenceCard({
   completionStatus,
   completionEvidence,
   deliveryMode,
@@ -199,3 +199,12 @@ export default function CompletionEvidenceCard({
     </Box>
   )
 }
+
+CompletionEvidenceCard.defaultProps = {
+  completionStatus: undefined,
+  completionEvidence: undefined,
+  deliveryMode: undefined,
+  defaultExpanded: false,
+}
+
+export default CompletionEvidenceCard

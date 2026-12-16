@@ -301,4 +301,8 @@ function ComplaintReplyComposer({
   )
 }
 
+ComplaintReplyComposer.defaultProps = {
+  isSending: false,
+}
+
 export default ComplaintReplyComposer

@@ -53,11 +53,13 @@ function getFiltersFromSearchParams(
 ): ConsentRegistryFiltersModel {
   const stateParam = searchParams.get('state') ?? ''
   const relationParam = searchParams.get('relation') ?? ''
-  const state = isPendingView
-    ? 'PENDING'
-    : isConsentState(stateParam)
-      ? (stateParam as ConsentState)
-      : DEFAULT_FILTERS.state
+  const { state: defaultState } = DEFAULT_FILTERS
+  let state = defaultState
+  if (isPendingView) {
+    state = 'PENDING'
+  } else if (isConsentState(stateParam)) {
+    state = stateParam as ConsentState
+  }
   const urlRelation = isConsentRelation(relationParam) ? relationParam : DEFAULT_FILTERS.relation
 
   return {

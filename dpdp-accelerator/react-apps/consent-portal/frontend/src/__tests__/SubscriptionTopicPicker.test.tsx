@@ -290,14 +290,14 @@ it('select all selects all topics matching active category up to limit', async (
   fireEvent.click(selectAllBtn)
 
   // All 5 items selected
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 5; i += 1) {
     expect(screen.getByText(`custom.topic-${i}`)).toBeInTheDocument()
   }
 
   // Clear button clears all
   const clearBtn = screen.getByRole('button', { name: 'Clear' })
   fireEvent.click(clearBtn)
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 5; i += 1) {
     expect(screen.queryByText(`custom.topic-${i}`)).not.toBeInTheDocument()
   }
 })

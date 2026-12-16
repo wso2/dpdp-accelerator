@@ -27,9 +27,7 @@ import i18n from '../i18n/i18n'
 
 const catalogApi = vi.hoisted(() => ({
   fetchPurposes: vi.fn(),
-  buildPurposeFilter: vi.fn((name: string, _type: string) =>
-    name ? `name co "${name}"` : undefined,
-  ),
+  buildPurposeFilter: vi.fn((name: string) => (name ? `name co "${name}"` : undefined)),
 }))
 
 vi.mock('../features/catalog/api/catalogApi', () => catalogApi)
@@ -60,6 +58,11 @@ function PurposePickerWrapper({
 }): React.JSX.Element {
   const [selected, setSelected] = useState<string[]>(initialSelected)
   return <SubscriptionPurposePicker selected={selected} onChange={setSelected} error={error} />
+}
+
+PurposePickerWrapper.defaultProps = {
+  initialSelected: [],
+  error: undefined,
 }
 
 describe('SubscriptionPurposePicker', () => {

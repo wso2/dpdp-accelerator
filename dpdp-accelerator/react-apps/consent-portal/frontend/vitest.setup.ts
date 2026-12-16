@@ -69,14 +69,21 @@ if (typeof globalThis.Worker === 'undefined') {
 
     public onerror: ((this: AbstractWorker, event: ErrorEvent) => unknown) | null = null
 
+    // The Worker interface is made of instance methods; the stub has no state to
+    // read, so each of these is a no-op that exists only to satisfy the type.
+    // eslint-disable-next-line class-methods-use-this
     public postMessage(): void {}
 
+    // eslint-disable-next-line class-methods-use-this
     public terminate(): void {}
 
+    // eslint-disable-next-line class-methods-use-this
     public addEventListener(): void {}
 
+    // eslint-disable-next-line class-methods-use-this
     public removeEventListener(): void {}
 
+    // eslint-disable-next-line class-methods-use-this
     public dispatchEvent(): boolean {
       return false
     }

@@ -62,7 +62,7 @@ function UserProfileMenu(): React.JSX.Element {
     let cancelled = false
     // A failure here is not worth interrupting the page for: the menu falls
     // back to the unknown-user labels.
-    void getUserProfile()
+    getUserProfile()
       .then((profile) => {
         if (!cancelled && profile) {
           setClaims(profile)

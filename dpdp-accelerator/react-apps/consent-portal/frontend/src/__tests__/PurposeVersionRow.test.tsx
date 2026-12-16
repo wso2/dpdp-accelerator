@@ -56,7 +56,7 @@ function renderRow(versionSummary: PurposeVersionSummary, isLatest = false) {
                   purposeName="Marketing"
                   version={versionSummary}
                   isLatest={isLatest}
-                  canWrite={true}
+                  canWrite
                   isSettingLatest={false}
                   onSetLatest={vi.fn()}
                   onDelete={vi.fn()}
@@ -229,7 +229,7 @@ describe('PurposeVersionRow', () => {
                     purposeName="Marketing"
                     version={version}
                     isLatest={false}
-                    canWrite={true}
+                    canWrite
                     isSettingLatest={false}
                     onSetLatest={vi.fn()}
                     onDelete={vi.fn()}
@@ -238,8 +238,8 @@ describe('PurposeVersionRow', () => {
                     purposeId="purpose-1"
                     purposeName="Marketing"
                     version={versionTwo}
-                    isLatest={true}
-                    canWrite={true}
+                    isLatest
+                    canWrite
                     isSettingLatest={false}
                     onSetLatest={vi.fn()}
                     onDelete={vi.fn()}

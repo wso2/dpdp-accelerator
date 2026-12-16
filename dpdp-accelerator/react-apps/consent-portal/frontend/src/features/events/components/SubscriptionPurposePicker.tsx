@@ -28,7 +28,7 @@ import {
   TextField,
   Typography,
 } from '@wso2/oxygen-ui'
-import { forwardRef, useEffect, useMemo, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { buildPurposeFilter } from '../../catalog/api/catalogApi'
 import { usePurposesQuery } from '../../catalog/hooks/useCatalogQueries'
@@ -60,22 +60,30 @@ function SubscriptionPurposePicker({
   const { t } = useTranslation('common')
   const [inputValue, setInputValue] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
-  const [page, setPage] = useState(1)
+  // The page number belongs to the search term it was chosen for: a new search
+  // starts again at page 1 without an effect that would re-render a second time.
+  const [pageState, setPageState] = useState<{ searchTerm: string; page: number }>({
+    searchTerm: '',
+    page: 1,
+  })
+  const page = pageState.searchTerm === searchTerm ? pageState.page : 1
+  const setPage = useCallback(
+    (next: number | ((current: number) => number)): void => {
+      setPageState({ searchTerm, page: typeof next === 'function' ? next(page) : next })
+    },
+    [searchTerm, page],
+  )
 
   useEffect(() => {
     const timer = setTimeout(() => setSearchTerm(inputValue), PURPOSE_SEARCH_DEBOUNCE_MS)
     return () => clearTimeout(timer)
   }, [inputValue])
 
-  useEffect(() => {
-    setPage(1)
-  }, [searchTerm])
-
   const purposesQuery = usePurposesQuery({
     limit: PURPOSE_PICKER_PAGE_SIZE,
     filter: buildPurposeFilter(searchTerm, ''),
   })
-  const options = purposesQuery.data?.Purposes ?? []
+  const options = useMemo(() => purposesQuery.data?.Purposes ?? [], [purposesQuery.data])
 
   const totalPages = Math.max(1, Math.ceil(options.length / PAGE_SIZE))
 
@@ -174,7 +182,7 @@ function SubscriptionPurposePicker({
         </Paper>
       )
     })
-  }, [options.length, page, t, totalPages])
+  }, [options.length, page, setPage, t, totalPages])
 
   return (
     <Box>
@@ -320,6 +328,11 @@ function SubscriptionPurposePicker({
       ) : null}
     </Box>
   )
+}
+
+SubscriptionPurposePicker.defaultProps = {
+  disabled: false,
+  error: undefined,
 }
 
 export default SubscriptionPurposePicker

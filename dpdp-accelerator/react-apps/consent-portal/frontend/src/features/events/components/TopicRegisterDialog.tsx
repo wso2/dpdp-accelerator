@@ -40,7 +40,7 @@ interface TopicRegisterDialogProps {
   onSubmit: (payload: TopicInput) => void
 }
 
-export default function TopicRegisterDialog({
+function TopicRegisterDialog({
   open,
   loading,
   error,
@@ -160,3 +160,9 @@ export default function TopicRegisterDialog({
     </Dialog>
   )
 }
+
+TopicRegisterDialog.defaultProps = {
+  error: undefined,
+}
+
+export default TopicRegisterDialog

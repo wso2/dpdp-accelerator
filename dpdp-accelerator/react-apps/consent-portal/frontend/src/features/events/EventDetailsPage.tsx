@@ -370,8 +370,8 @@ export default function EventDetailsPage(): React.JSX.Element {
                 page={page}
                 onPageChange={(_, newPage) => setPage(newPage)}
                 rowsPerPage={rowsPerPage}
-                onRowsPerPageChange={(event) => {
-                  setRowsPerPage(parseInt(event.target.value, 10))
+                onRowsPerPageChange={(eventChange) => {
+                  setRowsPerPage(parseInt(eventChange.target.value, 10))
                   setPage(0)
                 }}
                 rowsPerPageOptions={[5, 10, 20, 50]}

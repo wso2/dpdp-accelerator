@@ -34,12 +34,19 @@ import {
   TextField,
   Typography,
 } from '@wso2/oxygen-ui'
-import { forwardRef, useEffect, useMemo, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import useSubscriptionTopicPicker from '../hooks/useSubscriptionTopicPicker'
 import { MAX_SUBSCRIPTION_TOPICS } from '../constants'
 import { TOPIC_CATEGORIES, type TopicCategory, getTopicCategory } from '../utils/topicCategory'
 import type { TopicRecord } from '../../../types/topic'
+
+/** i18n key and English fallback for each topic category tab. */
+const TOPIC_CATEGORY_LABELS: Record<TopicCategory, { key: string; fallback: string }> = {
+  consent: { key: 'subscriptions.topicUi.categoryConsent', fallback: 'Consent Topics' },
+  user: { key: 'subscriptions.topicUi.categoryUser', fallback: 'User Topics' },
+  custom: { key: 'subscriptions.topicUi.categoryCustom', fallback: 'Custom Topics' },
+}
 
 export const PAGE_SIZE = 5
 
@@ -61,7 +68,20 @@ export default function SubscriptionTopicPicker({
   const [pendingCategory, setPendingCategory] = useState<TopicCategory | null>(null)
   const [inputValue, setInputValue] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
-  const [page, setPage] = useState(1)
+  // The page belongs to the category/search it was chosen for; a change starts
+  // again at page 1 without a second render from an effect.
+  const pageKey = `${category}|${searchTerm}`
+  const [pageState, setPageState] = useState<{ key: string; page: number }>({
+    key: pageKey,
+    page: 1,
+  })
+  const page = pageState.key === pageKey ? pageState.page : 1
+  const setPage = useCallback(
+    (next: number | ((current: number) => number)): void => {
+      setPageState({ key: pageKey, page: typeof next === 'function' ? next(page) : next })
+    },
+    [pageKey, page],
+  )
 
   useEffect(() => {
     const timer = setTimeout(() => setSearchTerm(inputValue), 300)
@@ -74,12 +94,7 @@ export default function SubscriptionTopicPicker({
     onBusyChange?.(false)
   }, [onBusyChange])
 
-  // Reset page when category or search changes
-  useEffect(() => {
-    setPage(1)
-  }, [category, searchTerm])
-
-  const allTopics = query.data?.items ?? []
+  const allTopics = useMemo(() => query.data?.items ?? [], [query.data])
 
   // Filter topics by selected category
   const categoryTopics: TopicRecord[] = useMemo(() => {
@@ -208,7 +223,7 @@ export default function SubscriptionTopicPicker({
         </Paper>
       )
     })
-  }, [filteredTopics.length, page, t, totalPages])
+  }, [filteredTopics.length, page, setPage, t, totalPages])
 
   return (
     <Stack spacing={2}>
@@ -241,11 +256,7 @@ export default function SubscriptionTopicPicker({
         >
           {TOPIC_CATEGORIES.map((cat) => (
             <MenuItem key={cat} value={cat}>
-              {cat === 'consent'
-                ? t('subscriptions.topicUi.categoryConsent', 'Consent Topics')
-                : cat === 'user'
-                  ? t('subscriptions.topicUi.categoryUser', 'User Topics')
-                  : t('subscriptions.topicUi.categoryCustom', 'Custom Topics')}
+              {t(TOPIC_CATEGORY_LABELS[cat].key, TOPIC_CATEGORY_LABELS[cat].fallback)}
             </MenuItem>
           ))}
         </Select>
@@ -342,7 +353,7 @@ export default function SubscriptionTopicPicker({
           value={selectedOptions}
           inputValue={inputValue}
           onOpen={() => {
-            void query.refetch()
+            query.refetch()
           }}
           onInputChange={(_event, newInputValue) => setInputValue(newInputValue)}
           filterOptions={(currentOptions) => currentOptions}

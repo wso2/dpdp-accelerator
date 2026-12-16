@@ -18,7 +18,7 @@
 
 import { IconButton } from '@wso2/oxygen-ui'
 import { X } from '@wso2/oxygen-ui-icons-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { getAttachmentFileKind } from '../utils/complaintAttachments'
 import AttachmentPreviewCard from './AttachmentPreviewCard'
 
@@ -39,24 +39,20 @@ function DraftAttachmentCard({
   removeLabel,
 }: DraftAttachmentCardProps): React.JSX.Element {
   const isImage = getAttachmentFileKind(file.name) === 'image'
-  const [imageUrl, setImageUrl] = useState<string | undefined>(undefined)
 
-  useEffect(() => {
-    if (!isImage) {
-      setImageUrl(undefined)
-      return
-    }
+  // The preview URL is derived from the file rather than stored in state, so a
+  // new file never renders once with the previous file's picture. The effect
+  // only revokes it: on the next file, and when the card unmounts.
+  const imageUrl = useMemo(() => (isImage ? URL.createObjectURL(file) : undefined), [file, isImage])
 
-    // Create and revoke within the same effect instance so React's
-    // StrictMode dev double-invoke (setup -> cleanup -> setup) doesn't
-    // revoke a URL that a later setup is still relying on.
-    const url = URL.createObjectURL(file)
-    setImageUrl(url)
-
-    return () => {
-      URL.revokeObjectURL(url)
-    }
-  }, [file, isImage])
+  useEffect(
+    () => () => {
+      if (imageUrl) {
+        URL.revokeObjectURL(imageUrl)
+      }
+    },
+    [imageUrl],
+  )
 
   return (
     <AttachmentPreviewCard
