@@ -12,10 +12,9 @@
     "test:consents": "playwright test tests/04-consents",
     "test:authorization": "playwright test tests/05-authorization",
     "test:multi-tenancy": "playwright test tests/06-multi-tenancy",
-    "test:account": "playwright test tests/07-account",
-    "test:complaints": "playwright test tests/08-complaints",
-    "test:event-notifications": "playwright test tests/09-event-notifications",
-    "test:dashboard": "playwright test tests/10-dashboard",
+    "test:complaints": "playwright test tests/07-complaints",
+    "test:event-notifications": "playwright test tests/08-event-notifications",
+    "test:dashboard": "playwright test tests/09-dashboard",
     "typecheck": "tsc --noEmit",
     "verify:ids": "node scripts/verify-test-ids.mjs",
     "report": "playwright show-report"

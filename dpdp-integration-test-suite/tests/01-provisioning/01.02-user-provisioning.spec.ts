@@ -63,7 +63,7 @@ test.describe('Test-account provisioning', () => {
         { consentAdmin: 'dpdp-consent-admin', user: 'dpdp-consent-user', dpo: 'dpdp-consent-dpo' },
         tenant.personas ?? {},
       )
-      // Persisted so utils/throwawayUser.ts (tests/07-account) can mint further on-demand SCIM
+      // Persisted so utils/throwawayUser.ts can mint further on-demand SCIM
       // tokens for this same tenant later in the run, without repeating this whole browser-driven
       // bootstrap for every throwaway account it needs.
       writeRunState({ tenant: { ...tenant, personas, provisioningClient: { clientId, clientSecret } } })

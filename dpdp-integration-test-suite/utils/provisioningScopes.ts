@@ -34,7 +34,7 @@ export const PROVISIONING_APIS: { identifier: string; scopes: string[] }[] = [
       // provision-test-users.sh: find and create the three suite accounts.
       'internal_user_mgt_list',
       'internal_user_mgt_create',
-      // throwawayUser.ts: read back and remove the disposable account tests/06-account creates.
+      // throwawayUser.ts: read back and remove the disposable accounts tests create.
       'internal_user_mgt_view',
       'internal_user_mgt_delete',
     ],

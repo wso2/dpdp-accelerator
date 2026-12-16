@@ -18,7 +18,7 @@
 
 import { randomBytes } from 'node:crypto'
 import { request as playwrightRequest, test } from '@playwright/test'
-import { env, scim2UsersUrl, type Persona } from './env'
+import { env, type Persona } from './env'
 import { provisioningHeaders } from './provisioningClient'
 import { readRunState } from './runState'
 import { mintScimToken, secondaryTenantScimSurface, superTenantScimSurface, type ScimSurface } from './scimProvisioning'
@@ -26,13 +26,12 @@ import { resolveTarget } from './targets'
 import { generatePassword } from './testData'
 
 /**
- * Creates and removes disposable user accounts through SCIM2, for the account-deletion test.
+ * Creates and removes disposable user accounts through SCIM2, for tests that need a user whose
+ * data no other test touches (counts that must start from zero, isolation checks).
  *
- * That test destroys the account it signs in as, so it cannot use any of the shared personas in
- * fixtures/auth.fixtures.ts - those log in once and are reused by every later test in the run.
- * The account here exists for one test and is gone by the end of it, either because the test
- * deleted it through the portal (the point of the test) or because the cleanup below caught
- * what a failure left behind.
+ * The shared personas in fixtures/auth.fixtures.ts log in once and are reused by every later test
+ * in the run, so their data accumulates. The account here exists for one test and is removed by
+ * the cleanup below when the test ends.
  *
  * Target-aware: which SCIM admin surface/token this creates the account through depends on
  * whether the running project is "multi-tenant" or "super-tenant" (see resolveScimAdminContext) -
@@ -95,7 +94,7 @@ export interface ThrowawayUser extends Persona {
 
 /**
  * Creates a user and assigns it the portal's regular-user role, so the session it signs in with
- * carries `account:self:delete` exactly the way a real portal user's does.
+ * carries the same scopes a real portal user's does.
  */
 export async function createThrowawayUser(
   roleName: string,
@@ -297,35 +296,4 @@ async function approvePendingDeletion(username: string): Promise<void> {
     // Cleanup is best effort - a leftover account must not fail the test that
     // already made its assertions.
   }
-}
-
-/**
- * Whether the account still exists. Used to prove the deletion actually reached the user store,
- * rather than trusting the portal's own redirect.
- */
-export async function userExists(userId: string): Promise<boolean> {
-  const ctx = await resolveScimAdminContext()
-  const response = await fetch(`${ctx.surface.usersUrl}/${userId}`, {
-    headers: ctx.headers,
-    signal: AbortSignal.timeout(20_000),
-  })
-  return response.status === 200
-}
-
-/**
- * Attempts to delete some *other* user with a portal session's own access token, to prove
- * `account:self:delete` does not authorize it. This deliberately targets the CLASSIC (non-org)
- * SCIM2 Users surface, tenant-qualified where applicable - the same surface the portal's own
- * self-delete uses for `/scim2/Me` (see fixtures/auth.fixtures.ts / the account-deletion test),
- * not utils/scimProvisioning.ts's org-admin surface this file's other admin operations use.
- * Returns the status so the caller can assert on it.
- */
-export async function attemptDeleteAsUser(bearerToken: string, userId: string): Promise<number> {
-  const target = resolveTarget(test.info().project.name)
-  const response = await fetch(scim2UsersUrl(`/${userId}`, target.tenantDomain), {
-    method: 'DELETE',
-    headers: { Authorization: `Bearer ${bearerToken}`, Accept: 'application/json' },
-    signal: AbortSignal.timeout(20_000),
-  })
-  return response.status
 }

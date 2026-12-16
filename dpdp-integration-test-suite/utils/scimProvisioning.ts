@@ -61,7 +61,7 @@ export function secondaryTenantScimSurface(domain: string): ScimSurface {
     userResourceIdentifier: '/o/scim2/Users',
     roleResourceIdentifier: '/o/scim2/Roles',
     // list/create: tests/01-provisioning's own persona provisioning. view/delete: added for
-    // utils/throwawayUser.ts's tenant-scoped throwaway accounts (tests/07-account) - mirrors the
+    // utils/throwawayUser.ts's tenant-scoped throwaway accounts - mirrors the
     // super tenant's PROVISIONING_SCOPES, which lists the identical rationale per scope.
     userScopes: [
       'internal_org_user_mgt_list',

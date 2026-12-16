@@ -57,7 +57,7 @@ export interface ProvisioningToken {
 }
 
 // Earlier accelerator builds provisioned these onto dpdp-consent-admin too; its role reconciler
-// only ever adds, so a long-lived target keeps them until they're removed here. 08.08.05 asserts
+// only ever adds, so a long-lived target keeps them until they're removed here. 07.08.05 asserts
 // the admin has neither.
 const LEGACY_ADMIN_COMPLAINT_SCOPES = ['complaints:read:any', 'complaints:write:any']
 
