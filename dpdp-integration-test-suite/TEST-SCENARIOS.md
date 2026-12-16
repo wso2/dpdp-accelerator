@@ -341,6 +341,8 @@ is created for this.
 
 Destructive and irreversible, so each test creates and signs in as its own throwaway user and removes it afterwards.
 
+All skipped: the consent portal no longer offers self-service account deletion.
+
 **5 tests, 2 spec files.**
 
 ### `07.01-user-deleting-own-account.spec.ts`
