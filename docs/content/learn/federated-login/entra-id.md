@@ -59,7 +59,7 @@ Configure the claims that Microsoft Entra ID includes in the ID token sent to WS
 
 1. Go to **Manage** → **Token configuration**.
 
-2. Click **Add optional claim**, select the **ID** token type, choose `upn` (User Principal Name), and click **Add**. If prompted, select **Turn on the Microsoft Graph profile permission** and click **Add**.
+2. Click **Add optional claim**, select the **ID** token type, choose `preferred_username` and `upn` (User Principal Name), and click **Add**. If prompted, select **Turn on the Microsoft Graph profile permission** and click **Add**.
 
 3. Click **Add groups claim**, select **Security groups**, choose **Group ID** as the claim type for the ID token, and click **Add**.
 
@@ -71,7 +71,7 @@ Configure the claims that Microsoft Entra ID includes in the ID token sent to WS
      <img src={require('@site/assets/images/learn/federated-login/entra-groups-claim.png').default} alt="Edit groups claim panel with Security groups selected and Group ID chosen for the ID token" width="526" />
    </figure>
 
-   Confirm that `groups` and `upn` appear in the token configuration. `preferred_username` needs no configuration, because Entra ID includes it whenever the `profile` scope is requested.
+   Confirm that `groups`, `preferred_username` and `upn` appear in the token configuration.
 
    <figure className="doc-figure">
      <img src={require('@site/assets/images/learn/federated-login/entra-token-configuration.png').default} alt="Token configuration page listing the groups and upn optional claims" width="792" />
