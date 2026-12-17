@@ -22,6 +22,12 @@ import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import HeaderBreadcrumbs from '../../components/layout/main-layout/HeaderBreadcrumbs'
 import type { AdminConsentRegistryFilters } from '../../types/consent'
+import {
+  popPageCursor,
+  pushPageCursor,
+  readCursorHistory,
+  writeCursorHistory,
+} from '../../utils/cursorPagination'
 import { REQUIRED_SCOPES } from '../../utils/scopes'
 import useAuthorization from '../auth/useAuthorization'
 import ConsentRegistryTable from '../my-consents/components/ConsentRegistryTable'
@@ -42,7 +48,8 @@ const DEFAULT_ROWS_PER_PAGE = 10
 
 interface AdminConsentCursor {
   after?: string
-  before?: string
+  /** The `after` cursors of the pages already visited, oldest first. */
+  history: string[]
 }
 
 function getRowsPerPage(searchParams: URLSearchParams): number {
@@ -58,7 +65,7 @@ function getRowsPerPage(searchParams: URLSearchParams): number {
 function getCursor(searchParams: URLSearchParams): AdminConsentCursor {
   return {
     after: searchParams.get('after') ?? undefined,
-    before: searchParams.get('before') ?? undefined,
+    history: readCursorHistory(searchParams.get('cursorHistory')),
   }
 }
 
@@ -76,7 +83,8 @@ function toSearchParams(
     if (value) params.set(key, value)
   })
   if (cursor.after) params.set('after', cursor.after)
-  if (cursor.before) params.set('before', cursor.before)
+  const cursorHistory = writeCursorHistory(cursor.history)
+  if (cursorHistory) params.set('cursorHistory', cursorHistory)
   if (rowsPerPage !== DEFAULT_ROWS_PER_PAGE) params.set('rowsPerPage', String(rowsPerPage))
 
   return params
@@ -96,7 +104,7 @@ export default function AdminConsentRegistryPage(): React.JSX.Element {
 
   const updateParams = (
     nextFilters: AdminConsentRegistryFilters,
-    nextCursor: AdminConsentCursor = {},
+    nextCursor: AdminConsentCursor = { history: [] },
     nextRowsPerPage = rowsPerPage,
   ): void => {
     setSearchParams(toSearchParams(nextFilters, nextCursor, nextRowsPerPage), { replace: true })
@@ -220,13 +228,22 @@ export default function AdminConsentRegistryPage(): React.JSX.Element {
           isLoading={consentListQuery.isPending || consentListQuery.isPlaceholderData}
           isError={consentListQuery.isError}
           rowsPerPage={rowsPerPage}
-          hasPreviousPage={Boolean(consentListQuery.data?.previousCursor)}
+          hasPreviousPage={cursor.history.length > 0 || Boolean(cursor.after)}
           hasNextPage={Boolean(consentListQuery.data?.nextCursor)}
-          onPreviousPage={() =>
-            updateParams(filters, { before: consentListQuery.data?.previousCursor })
+          onPreviousPage={() => updateParams(filters, popPageCursor(cursor.history))}
+          onNextPage={() => {
+            const nextCursor = consentListQuery.data?.nextCursor
+
+            if (!nextCursor) return
+
+            updateParams(filters, {
+              after: nextCursor,
+              history: pushPageCursor(cursor.history, cursor.after),
+            })
+          }}
+          onRowsPerPageChange={(nextRowsPerPage) =>
+            updateParams(filters, { history: [] }, nextRowsPerPage)
           }
-          onNextPage={() => updateParams(filters, { after: consentListQuery.data?.nextCursor })}
-          onRowsPerPageChange={(nextRowsPerPage) => updateParams(filters, {}, nextRowsPerPage)}
           onRetry={() => consentListQuery.refetch()}
           detailBasePath="/administration/consents"
           showSubject

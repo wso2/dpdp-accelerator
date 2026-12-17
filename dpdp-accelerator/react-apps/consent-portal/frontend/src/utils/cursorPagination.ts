@@ -57,6 +57,38 @@ export function getPreviousCursor(links: CursorLink[] | undefined): string | und
   return getCursorFromLinks(links, 'previous')
 }
 
+/**
+ * Page history for cursor pagination.
+ *
+ * The `before` cursor in the server's `previous` link does not step back exactly one page: on the
+ * last page it lands two pages back, because the window it describes is paged from its start
+ * rather than from its end. So a list that wants a working "Previous" keeps the `after` cursors it
+ * has already walked through and replays them instead, which is one page back whatever the server
+ * does with `before`.
+ *
+ * Cursors are base64, so they never contain a comma and a comma-joined list survives a URL.
+ */
+export function readCursorHistory(value: string | null | undefined): string[] {
+  return value ? value.split(',').filter(Boolean) : []
+}
+
+export function writeCursorHistory(history: readonly string[]): string | undefined {
+  return history.length > 0 ? history.join(',') : undefined
+}
+
+/** The history to store when moving forward off a page that was fetched with `currentAfter`. */
+export function pushPageCursor(history: readonly string[], currentAfter?: string): string[] {
+  return currentAfter ? [...history, currentAfter] : [...history]
+}
+
+/** The `after` cursor to replay, and the history left, for one step back. */
+export function popPageCursor(history: readonly string[]): { after?: string; history: string[] } {
+  const remaining = [...history]
+  const after = remaining.pop()
+
+  return { after, history: remaining }
+}
+
 /** A count that may be exact, or a floor when the underlying page came up against a cap. */
 export interface PageCount {
   count: number
