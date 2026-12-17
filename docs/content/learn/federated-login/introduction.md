@@ -6,7 +6,7 @@ pagination_label: Federated Login
 
 This section provides an overview of federated login and explains how to configure it for the DPDP Consent Portal.
 
-Federated login allows users who already have accounts with an external identity provider, such as Microsoft Entra ID or Asgardeo, to sign in to the DPDP Consent Portal using their existing credentials, without needing a separate account in WSO2 Identity Server.
+Federated login allows users who already have accounts with an external identity provider, such as Microsoft Entra ID or Asgardeo, to sign in to the DPDP Consent Portal using their existing credentials. They don't register a separate account: WSO2 Identity Server creates a local account for each of them at their first sign-in.
 Once federated login is configured, these users can use the DPDP solution to manage their consents, file complaints with Data Protection Officers, and receive event notifications related to their consent activities.
 
 
@@ -25,7 +25,7 @@ The federated sign-in flow involves the Consent Portal, WSO2 Identity Server, an
 1. A user opens the Consent Portal and selects the configured identity provider as their sign-in option.
 2. WSO2 Identity Server redirects the user's browser to the identity provider.
 3. The user authenticates with the identity provider, which applies its configured authentication policies and returns an ID token to WSO2 Identity Server.
-4. WSO2 Identity Server extracts the user's username and group memberships from the ID token, then maps the groups to the corresponding DPDP roles.
+4. WSO2 Identity Server extracts the user's username and group memberships from the ID token, creates a local account with that username at the user's first sign-in (Just-in-Time provisioning), and maps the groups to the corresponding DPDP roles.
 5. WSO2 Identity Server issues an access token for the Consent Portal. The token contains the scopes associated with the user's assigned DPDP roles.
 
 <figure className="doc-figure doc-figure--diagram">
@@ -61,10 +61,10 @@ The overall setup is the same for every supported identity provider, although co
 
 ### In WSO2 Identity Server
 
-1. Create an OpenID Connect connection to the external identity provider.
+1. Create an OpenID Connect connection to the external identity provider, and turn on Just-in-Time user provisioning for it.
 2. Map the identity provider's token claims to the corresponding WSO2 Identity Server claims. Set the **Subject Attribute** to the claim that contains the user's username.
 3. Register the identity provider's groups in the connection and map them to the corresponding DPDP roles.
-4. Configure the identity provider connection as a sign-in option for the DPDP Consent Portal application.
+4. In the DPDP Consent Portal application, set the subject attribute to **Username**, and add the identity provider connection as a sign-in option.
 
 ### Map identity provider groups to DPDP roles
 
@@ -80,9 +80,9 @@ The DPDP Accelerator preconfigures the permissions (scopes) associated with thes
 
 ## Important considerations
 
-- **Use a stable username claim.** Consent records are stored against the **Subject Attribute**. If that claim is missing from the ID token, WSO2 Identity Server falls back to `sub`, and existing consents no longer match the user.
+- **Use a stable username claim.** Consent records are stored against the username, and the local account takes its username from the connection's **Subject Attribute**. If that claim is missing from the ID token, WSO2 Identity Server falls back to `sub`. If its value changes, for example after a user principal name is renamed, the user gets a different account. Either way, existing consents no longer appear for the user.
 
-- **JIT provisioning is off.** Federated users don't appear under **User Management → Users**. Enable JIT provisioning only if you need local accounts, or a WSO2 Identity Server MFA step such as TOTP or Email OTP.
+- **JIT provisioning is on.** Each federated user gets a local account at their first sign-in and appears under **User Management → Users**. The user still signs in through the identity provider. With local account linking enabled, a federated user is linked to an existing local account with the same email address.
 
 - **Group changes apply at the next sign-in.** After changing a user's groups, have them sign out and sign in again.
 

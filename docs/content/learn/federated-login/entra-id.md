@@ -153,7 +153,14 @@ Next, add Microsoft Entra ID as an identity provider (IdP) in WSO2 Identity Serv
    The **Authorized redirect URL** shown here must exactly match the redirect URI registered in Entra ID. If the values differ, update the app registration to use the URL shown in WSO2 Identity Server.
    :::
 
-6. Leave the **Just-in-Time Provisioning** setting disabled. It is disabled by default, so federated users are not provisioned as local user accounts in WSO2 Identity Server.
+6. Select the **Just-in-Time Provisioning** tab, turn on **Just-in-Time (JIT) User Provisioning**, enter the following values, and click **Update**. WSO2 Identity Server then creates a local user for each Entra ID user at their first sign-in, with the Entra ID `upn` as the username.
+
+   | Parameter | Value |
+   | :--- | :--- |
+   | User store domain to always provision users | `PRIMARY` |
+   | Provisioning scheme | **Provision silently** |
+   | Attribute synchronization method | **Override all** |
+   | Local account linking | Select **Enable local account linking** |
 
 ## Configure user attributes
 
@@ -165,11 +172,11 @@ Map the claims received from Entra ID to the corresponding WSO2 Identity Server 
 
    | Entra ID claim | WSO2 Identity Server claim | Purpose |
    | :--- | :--- | :--- |
-   | `preferred_username` | Display Name (`http://wso2.org/claims/displayName`) | Identifies the user |
+   | `preferred_username` | Display Name (`http://wso2.org/claims/displayName`) | The user's display name |
    | `upn` | Username (`http://wso2.org/claims/username`) | The username the Consent Portal uses for the signed-in user |
    | `groups` | Groups (`http://wso2.org/claims/groups`) | Role mapping |
 
-3. Set **Subject Attribute** to `preferred_username`, then click **Update**.
+3. Set **Subject Attribute** to `upn`, then click **Update**.
 
    <figure className="doc-figure">
      <img src={require('@site/assets/images/learn/federated-login/is-connection-attributes.png').default} alt="Attributes tab with the groups, preferred_username and upn mappings and the Subject Attribute set to preferred_username" />
@@ -205,13 +212,26 @@ The accelerator has already attached the right permissions (scopes) to each role
 
 1. In the WSO2 Identity Server Console, open **Applications** and select **DPDP Consent Portal**.
 
-2. Open the **Login Flow** tab, click **Add Sign In Option**, select **EntraID**, and click **Add**.
+2. Open the **User Attributes** tab and confirm the following settings, so that the Consent Portal identifies the user by the username of the JIT-provisioned account. Update any value that differs, then click **Update**.
+
+   | Parameter | Value |
+   | :--- | :--- |
+   | **Profile** → **Username** (`username`) | Requested |
+   | **Subject** → **Assign alternate subject identifier** | Selected |
+   | **Subject attribute** | **Username** (`username`) |
+   | **Include user domain** | Cleared |
+   | **Include organization name** | Cleared |
+   | **Subject type** | **Public** |
+   | **Attribute Resolution for Linked Accounts** → **Use linked local account attributes** | Selected |
+   | **Require linked local account** | Cleared |
+
+3. Open the **Login Flow** tab, click **Add Sign In Option**, select **EntraID**, and click **Add**.
 
    <figure className="doc-figure">
      <img src={require('@site/assets/images/learn/federated-login/is-portal-login-flow.png').default} alt="Login Flow tab of the DPDP Consent Portal with a Sign In With EntraID option below the username and password form" />
    </figure>
 
-3. Click **Update** to save the login-flow configuration.
+4. Click **Update** to save the login-flow configuration.
 
 ## Try it out
 
@@ -232,7 +252,7 @@ Test the integration with an Entra ID account that belongs to one of the configu
    - The pages for the user's role are available.
    - **My Consents** lists the consents recorded for the user's username.
    - For a consent requested on someone else's behalf, the named authorizers are listed and can approve or reject it.
-   - No new user appears under **User Management** → **Users** in WSO2 Identity Server.
+   - A user with the Entra ID `upn` as the username appears under **User Management** → **Users** in WSO2 Identity Server.
 
 :::note
 Group membership is evaluated at sign-in. After changing a user's group membership, have the user sign out and sign in again.

@@ -137,7 +137,14 @@ Next, add Asgardeo as an identity provider (IdP) in WSO2 Identity Server.
    The **Authorized redirect URL** shown here must exactly match the redirect URL registered in Asgardeo. If the values differ, update the Asgardeo application to use the URL shown in WSO2 Identity Server.
    :::
 
-6. Leave the **Just-in-Time Provisioning** setting disabled. It is disabled by default, so federated users are not provisioned as local user accounts in WSO2 Identity Server.
+6. Select the **Just-in-Time Provisioning** tab, turn on **Just-in-Time (JIT) User Provisioning**, enter the following values, and click **Update**. WSO2 Identity Server then creates a local user for each Asgardeo user at their first sign-in, with the email address as the username.
+
+   | Parameter | Value |
+   | :--- | :--- |
+   | User store domain to always provision users | `PRIMARY` |
+   | Provisioning scheme | **Provision silently** |
+   | Attribute synchronization method | **Override all** |
+   | Local account linking | Select **Enable local account linking** |
 
 ## Configure user attributes
 
@@ -188,13 +195,26 @@ The accelerator has already attached the right permissions (scopes) to each role
 
 1. In the WSO2 Identity Server Console, open **Applications** and select **DPDP Consent Portal**.
 
-2. Open the **Login Flow** tab, click **Add Sign In Option**, select **Asgardeo**, and click **Add**.
+2. Open the **User Attributes** tab and confirm the following settings, so that the Consent Portal identifies the user by the username of the JIT-provisioned account. Update any value that differs, then click **Update**.
+
+   | Parameter | Value |
+   | :--- | :--- |
+   | **Profile** → **Username** (`username`) | Requested |
+   | **Subject** → **Assign alternate subject identifier** | Selected |
+   | **Subject attribute** | **Username** (`username`) |
+   | **Include user domain** | Cleared |
+   | **Include organization name** | Cleared |
+   | **Subject type** | **Public** |
+   | **Attribute Resolution for Linked Accounts** → **Use linked local account attributes** | Selected |
+   | **Require linked local account** | Cleared |
+
+3. Open the **Login Flow** tab, click **Add Sign In Option**, select **Asgardeo**, and click **Add**.
 
    <figure className="doc-figure">
      <img src={require('@site/assets/images/learn/federated-login/asgardeo-is-portal-login-flow.png').default} alt="Login Flow tab of the DPDP Consent Portal with a Sign In With Asgardeo option below the username and password form" />
    </figure>
 
-3. Click **Update** to save the login-flow configuration.
+4. Click **Update** to save the login-flow configuration.
 
 ## Try it out
 
@@ -214,7 +234,7 @@ Test the integration with an Asgardeo account that belongs to one of the configu
    - The Consent Portal shows the user's email address as the username.
    - The pages for the user's role are available.
    - **My Consents** lists the consents recorded for the user's email address.
-   - No new user appears under **User Management** → **Users** in WSO2 Identity Server.
+   - A user with the Asgardeo email address as the username appears under **User Management** → **Users** in WSO2 Identity Server.
 
 :::note
 Group membership is evaluated at sign-in. After changing a user's group membership, have the user sign out and sign in again.
