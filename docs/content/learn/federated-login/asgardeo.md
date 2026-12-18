@@ -195,18 +195,21 @@ The accelerator has already attached the right permissions (scopes) to each role
 
 1. In the WSO2 Identity Server Console, open **Applications** and select **DPDP Consent Portal**.
 
-2. Open the **User Attributes** tab and confirm the following settings, so that the Consent Portal identifies the user by the username of the JIT-provisioned account. Update any value that differs, then click **Update**.
+2. Open the **User Attributes** tab. These settings make the Consent Portal identify each user by the username of their JIT-provisioned account, so that their consents match. Check that they have the following values, change any that differ, and click **Update**.
 
-   | Parameter | Value |
-   | :--- | :--- |
-   | **Profile** → **Username** (`username`) | Requested |
-   | **Subject** → **Assign alternate subject identifier** | Selected |
-   | **Subject attribute** | **Username** (`username`) |
-   | **Include user domain** | Cleared |
-   | **Include organization name** | Cleared |
-   | **Subject type** | **Public** |
-   | **Attribute Resolution for Linked Accounts** → **Use linked local account attributes** | Selected |
-   | **Require linked local account** | Cleared |
+   | Section | Setting | Value |
+   | :--- | :--- | :--- |
+   | **Profile** | **Username** (`username`) | Requested |
+   | **Subject** | **Assign alternate subject identifier** | Selected |
+   | | **Subject attribute** | **Username** |
+   | | **Include user domain** and **Include organization name** | Cleared |
+   | | **Subject type** | **Public** |
+   | **Attribute Resolution for Linked Accounts** | **Use linked local account attributes** | Selected |
+   | | **Require linked local account** | Cleared |
+
+   <figure className="doc-figure">
+     <img src={require('@site/assets/images/learn/federated-login/is-portal-user-attributes.png').default} alt="Subject and Attribute Resolution for Linked Accounts sections of the DPDP Consent Portal User Attributes tab, with Username as the subject attribute and Use linked local account attributes selected" width="700" />
+   </figure>
 
 3. Open the **Login Flow** tab, click **Add Sign In Option**, select **Asgardeo**, and click **Add**.
 
