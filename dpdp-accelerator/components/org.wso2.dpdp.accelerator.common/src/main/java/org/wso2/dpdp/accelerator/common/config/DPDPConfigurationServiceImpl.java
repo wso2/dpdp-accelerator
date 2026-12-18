@@ -231,6 +231,14 @@ public class DPDPConfigurationServiceImpl implements DPDPConfigurationService {
     }
 
     @Override
+    public boolean isEventNotificationSystemTopicsVerifyOnStartupEnabled() {
+
+        return configParser == null
+                ? DPDPCommonConstants.DEFAULT_EVENT_NOTIFICATIONS_SYSTEM_TOPICS_VERIFY_ON_STARTUP_ENABLED
+                : configParser.isEventNotificationSystemTopicsVerifyOnStartupEnabled();
+    }
+
+    @Override
     public boolean isEventNotificationLifecycleEventsPublishingEnabled() {
 
         return configParser == null || configParser.isEventNotificationLifecycleEventsPublishingEnabled();
@@ -277,6 +285,14 @@ public class DPDPConfigurationServiceImpl implements DPDPConfigurationService {
 
         return configParser == null ? DPDPCommonConstants.DEFAULT_EVENT_NOTIFICATIONS_MAX_SUBSCRIPTION_TOPICS
                 : configParser.getEventNotificationMaxSubscriptionTopics();
+    }
+
+    @Override
+    public boolean isEventNotificationSubscriptionConstraintChecksEnabled() {
+
+        return configParser == null
+                ? DPDPCommonConstants.DEFAULT_EVENT_NOTIFICATIONS_SUBSCRIPTION_CONSTRAINT_CHECKS_ENABLED
+                : configParser.isEventNotificationSubscriptionConstraintChecksEnabled();
     }
 
     @Override

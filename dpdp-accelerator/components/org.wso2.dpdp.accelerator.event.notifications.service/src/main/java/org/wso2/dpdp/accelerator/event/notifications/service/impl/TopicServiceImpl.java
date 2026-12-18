@@ -18,9 +18,14 @@
 
 package org.wso2.dpdp.accelerator.event.notifications.service.impl;
 
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
 import org.wso2.dpdp.accelerator.common.util.DatabaseUtils;
+import org.wso2.dpdp.accelerator.common.util.LogSanitizer;
+import org.wso2.dpdp.accelerator.event.notifications.common.enums.DefaultTopic;
 import org.wso2.dpdp.accelerator.event.notifications.common.enums.Initiator;
 import org.wso2.dpdp.accelerator.event.notifications.common.enums.TopicStatus;
+import org.wso2.dpdp.accelerator.event.notifications.common.exception.dao.EventNotificationDaoException;
 import org.wso2.dpdp.accelerator.event.notifications.common.exception.dao.EventNotificationDuplicateResourceException;
 import org.wso2.dpdp.accelerator.event.notifications.common.exception.dao.EventNotificationInvalidStateException;
 import org.wso2.dpdp.accelerator.event.notifications.common.exception.service.EventNotificationServiceException;
@@ -34,11 +39,17 @@ import org.wso2.dpdp.accelerator.event.notifications.service.model.PaginatedResu
 import org.wso2.dpdp.accelerator.event.notifications.service.util.EventNotificationParameterUtils;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 public class TopicServiceImpl implements TopicService {
+
+    private static final Log LOG = LogFactory.getLog(TopicServiceImpl.class);
 
     private TopicDAO topicDAO;
 
@@ -96,6 +107,14 @@ public class TopicServiceImpl implements TopicService {
 
     @Override
     public TopicDTO ensureSystemTopic(String orgId, String name, String description) {
+        return provisionSystemTopic(orgId, name, description).topic;
+    }
+
+    /**
+     * Ensures the system topic exists in a single lookup/insert transaction and reports whether this call
+     * created it.
+     */
+    private SystemTopicResult provisionSystemTopic(String orgId, String name, String description) {
         validateTopicCreationParameters(orgId, name);
         String normalizedOrgId = orgId.trim();
         String normalizedName = name.trim();
@@ -104,7 +123,7 @@ public class TopicServiceImpl implements TopicService {
             return DatabaseUtils.executeInTransaction(conn -> {
                 Optional<Topic> existing = topicDAO.getTopicByOrgAndName(conn, normalizedOrgId, normalizedName);
                 if (existing.isPresent()) {
-                    return mapExistingSystemTopic(existing.get(), normalizedName);
+                    return new SystemTopicResult(mapExistingSystemTopic(existing.get(), normalizedName), false);
                 }
 
                 String topicId = UUID.randomUUID().toString();
@@ -119,11 +138,108 @@ public class TopicServiceImpl implements TopicService {
                             EventNotificationServiceConstants.FAILED_TO_CREATE_TOPIC_ERROR_MSG,
                             500);
                 }
-                return new TopicDTO(topicId, topic.getName(), topic.getDescription(), TopicStatus.ACTIVE.getValue(),
-                        Initiator.SYSTEM.getValue());
+                return new SystemTopicResult(new TopicDTO(topicId, topic.getName(), topic.getDescription(),
+                        TopicStatus.ACTIVE.getValue(), Initiator.SYSTEM.getValue()), true);
             });
         } catch (EventNotificationDuplicateResourceException e) {
-            return recoverConcurrentlyCreatedSystemTopic(normalizedOrgId, normalizedName);
+            return new SystemTopicResult(recoverConcurrentlyCreatedSystemTopic(normalizedOrgId, normalizedName),
+                    false);
+        }
+    }
+
+    private static final class SystemTopicResult {
+
+        private final TopicDTO topic;
+        private final boolean created;
+
+        private SystemTopicResult(TopicDTO topic, boolean created) {
+            this.topic = topic;
+            this.created = created;
+        }
+    }
+
+    @Override
+    public void reconcileSystemTopicsAcrossTenants(Collection<String> orgIds) {
+        List<String> lowerDefaultTopicNames = new ArrayList<>(DefaultTopic.values().length);
+        for (DefaultTopic defaultTopic : DefaultTopic.values()) {
+            lowerDefaultTopicNames.add(defaultTopic.getName().toLowerCase(Locale.ROOT));
+        }
+
+        Set<String> requestedOrgs = new LinkedHashSet<>();
+        if (orgIds != null) {
+            for (String orgId : orgIds) {
+                if (orgId != null && !orgId.trim().isEmpty()) {
+                    requestedOrgs.add(orgId.trim());
+                }
+            }
+        }
+
+        List<Topic> promotedTopics = new ArrayList<>();
+        List<String> completeOrgs;
+        try {
+            completeOrgs = DatabaseUtils.executeInTransaction(conn -> {
+                List<Topic> promoted = topicDAO.promoteUserTopicsToSystem(conn, lowerDefaultTopicNames);
+                if (promoted != null) {
+                    promotedTopics.addAll(promoted);
+                }
+                return topicDAO.getOrgsWithCompleteSystemTopics(conn, lowerDefaultTopicNames);
+            });
+        } catch (EventNotificationDaoException e) {
+            LOG.error("Failed to promote and look up system topics across organizations.", e);
+            throw new EventNotificationServiceException(
+                    EventNotificationServiceConstants.ERROR_CODE_INTERNAL_ERROR,
+                    EventNotificationServiceConstants.ERROR_TITLE_INTERNAL_ERROR,
+                    EventNotificationServiceConstants.FAILED_TO_CREATE_TOPIC_ERROR_MSG,
+                    500);
+        }
+
+        int promotedCount = promotedTopics.size();
+        for (Topic promoted : promotedTopics) {
+            LOG.info("Promoted user-created default topic '" + promoted.getName()
+                    + "' (ID: " + promoted.getTopicId()
+                    + ") for organization '" + LogSanitizer.sanitize(promoted.getOrgId())
+                    + "' to system topic.");
+        }
+
+        int newlyProvisionedCount = 0;
+        int incompleteOrgsCount = 0;
+        int failedCount = 0;
+        if (completeOrgs != null) {
+            requestedOrgs.removeAll(completeOrgs);
+        }
+        for (String orgId : requestedOrgs) {
+            incompleteOrgsCount++;
+            String sanitizedOrgId = LogSanitizer.sanitize(orgId);
+            for (DefaultTopic defaultTopic : DefaultTopic.values()) {
+                try {
+                    SystemTopicResult result = provisionSystemTopic(orgId, defaultTopic.getName(),
+                            defaultTopic.getDescription());
+                    if (result.created) {
+                        newlyProvisionedCount++;
+                        LOG.info("Provisioned missing system topic '" + defaultTopic.getName()
+                                + "' (ID: " + result.topic.getTopicId()
+                                + ") for organization '" + sanitizedOrgId + "'.");
+                    }
+                } catch (EventNotificationServiceException | EventNotificationDaoException e) {
+                    failedCount++;
+                    LOG.error("Failed to verify and provision system topic '" + defaultTopic.getName()
+                            + "' for organization: " + sanitizedOrgId, e);
+                }
+            }
+        }
+
+        if (failedCount > 0) {
+            LOG.error("System topic startup verification completed with errors: " + promotedCount
+                    + " topic(s) promoted to system, " + newlyProvisionedCount
+                    + " missing topic(s) provisioned, " + failedCount
+                    + " topic(s) failed across " + incompleteOrgsCount + " organization(s).");
+        } else if (promotedCount == 0 && newlyProvisionedCount == 0) {
+            LOG.debug("System topic startup verification completed: "
+                    + "all existing organizations have up-to-date system topics.");
+        } else {
+            LOG.info("System topic startup verification and provisioning completed: " + promotedCount
+                    + " topic(s) promoted to system, " + newlyProvisionedCount
+                    + " missing topic(s) provisioned across " + incompleteOrgsCount + " organization(s).");
         }
     }
 
@@ -210,57 +326,71 @@ public class TopicServiceImpl implements TopicService {
                     400);
         }
 
-        return DatabaseUtils.executeInTransaction(conn -> {
-            Optional<Topic> topicOpt = topicDAO.getTopicById(conn, topicIdStr.trim(), orgId.trim());
-            if (!topicOpt.isPresent() || !orgId.trim().equalsIgnoreCase(topicOpt.get().getOrgId())) {
-                throw new EventNotificationServiceException(
-                        EventNotificationServiceConstants.ERROR_CODE_TOPIC_NOT_FOUND,
-                        EventNotificationServiceConstants.ERROR_TITLE_TOPIC_NOT_FOUND,
-                        String.format(EventNotificationServiceConstants.TOPIC_NOT_FOUND_ERROR_MSG, topicIdStr.trim()),
-                        404);
-            }
+        String normalizedOrgId = orgId.trim();
+        String normalizedTopicId = topicIdStr.trim();
 
-            Topic topic = topicOpt.get();
-            if (Initiator.SYSTEM.getValue().equalsIgnoreCase(topic.getInitiatedBy())) {
-                throw new EventNotificationServiceException(
-                        EventNotificationServiceConstants.ERROR_CODE_INVALID_REQUEST,
-                        EventNotificationServiceConstants.ERROR_TITLE_OPERATION_FORBIDDEN,
-                        String.format(EventNotificationServiceConstants.SYSTEM_TOPIC_DELETE_FORBIDDEN_ERROR_MSG,
-                                topic.getName()),
-                        409);
-            }
+        try {
+            return DatabaseUtils.executeInTransaction(conn -> {
+                Optional<Topic> topicOpt = topicDAO.getTopicById(conn, normalizedTopicId, normalizedOrgId);
+                if (!topicOpt.isPresent() || !normalizedOrgId.equalsIgnoreCase(topicOpt.get().getOrgId())) {
+                    throw new EventNotificationServiceException(
+                            EventNotificationServiceConstants.ERROR_CODE_TOPIC_NOT_FOUND,
+                            EventNotificationServiceConstants.ERROR_TITLE_TOPIC_NOT_FOUND,
+                            String.format(EventNotificationServiceConstants.TOPIC_NOT_FOUND_ERROR_MSG,
+                                    normalizedTopicId),
+                            404);
+                }
 
-            if (TopicStatus.DEREGISTERED.getValue().equalsIgnoreCase(topic.getStatus())) {
-                throw new EventNotificationServiceException(
-                        EventNotificationServiceConstants.ERROR_CODE_TOPIC_NOT_FOUND,
-                        EventNotificationServiceConstants.ERROR_TITLE_TOPIC_NOT_FOUND,
-                        String.format(EventNotificationServiceConstants.TOPIC_ALREADY_DEREGISTERED_ERROR_MSG,
-                                topicIdStr.trim()),
-                        404);
-            }
+                Topic topic = topicOpt.get();
+                if (Initiator.SYSTEM.getValue().equalsIgnoreCase(topic.getInitiatedBy())) {
+                    throw new EventNotificationServiceException(
+                            EventNotificationServiceConstants.ERROR_CODE_INVALID_REQUEST,
+                            EventNotificationServiceConstants.ERROR_TITLE_OPERATION_FORBIDDEN,
+                            String.format(EventNotificationServiceConstants.SYSTEM_TOPIC_DELETE_FORBIDDEN_ERROR_MSG,
+                                    topic.getName()),
+                            409);
+                }
 
-            boolean updated;
-            try {
-                updated = topicDAO.deregisterTopicAtomic(conn, topic.getTopicId(), orgId.trim());
-            } catch (EventNotificationInvalidStateException e) {
-                throw new EventNotificationServiceException(
-                        EventNotificationServiceConstants.ERROR_CODE_RESOURCE_EXISTS,
-                        EventNotificationServiceConstants.ERROR_TITLE_RESOURCE_EXISTS,
-                        String.format(EventNotificationServiceConstants.TOPIC_HAS_ACTIVE_SUBSCRIPTIONS_ERROR_MSG,
-                                topic.getName()),
-                        409);
-            }
-            if (!updated) {
-                throw new EventNotificationServiceException(
-                        EventNotificationServiceConstants.ERROR_CODE_INTERNAL_ERROR,
-                        EventNotificationServiceConstants.ERROR_TITLE_INTERNAL_ERROR,
-                        EventNotificationServiceConstants.FAILED_TO_DEREGISTER_TOPIC_ERROR_MSG,
-                        500);
-            }
+                if (TopicStatus.fromValueOrDefault(topic.getStatus(), null) == TopicStatus.DELETED) {
+                    throw new EventNotificationServiceException(
+                            EventNotificationServiceConstants.ERROR_CODE_TOPIC_NOT_FOUND,
+                            EventNotificationServiceConstants.ERROR_TITLE_TOPIC_NOT_FOUND,
+                            String.format(EventNotificationServiceConstants.TOPIC_ALREADY_DELETED_ERROR_MSG,
+                                    normalizedTopicId),
+                            404);
+                }
 
-            return new TopicDTO(topic.getTopicId(), topic.getName(), topic.getDescription(),
-                    TopicStatus.DEREGISTERED.getValue(), topic.getInitiatedBy());
-        });
+                boolean updated;
+                try {
+                    updated = topicDAO.deleteTopicAtomic(conn, topic.getTopicId(), normalizedOrgId);
+                } catch (EventNotificationInvalidStateException e) {
+                    throw new EventNotificationServiceException(
+                            EventNotificationServiceConstants.ERROR_CODE_RESOURCE_EXISTS,
+                            EventNotificationServiceConstants.ERROR_TITLE_RESOURCE_EXISTS,
+                            String.format(EventNotificationServiceConstants.TOPIC_HAS_ACTIVE_SUBSCRIPTIONS_ERROR_MSG,
+                                    topic.getName()),
+                            409);
+                }
+                if (!updated) {
+                    throw new EventNotificationServiceException(
+                            EventNotificationServiceConstants.ERROR_CODE_INTERNAL_ERROR,
+                            EventNotificationServiceConstants.ERROR_TITLE_INTERNAL_ERROR,
+                            EventNotificationServiceConstants.FAILED_TO_DELETE_TOPIC_ERROR_MSG,
+                            500);
+                }
+
+                return new TopicDTO(topic.getTopicId(), topic.getName(), topic.getDescription(),
+                        TopicStatus.DELETED.getValue(), topic.getInitiatedBy());
+            });
+        } catch (EventNotificationDaoException e) {
+            LOG.error("Failed to delete topic [" + LogSanitizer.sanitize(normalizedTopicId)
+                    + "] for organization [" + LogSanitizer.sanitize(normalizedOrgId) + "].", e);
+            throw new EventNotificationServiceException(
+                    EventNotificationServiceConstants.ERROR_CODE_INTERNAL_ERROR,
+                    EventNotificationServiceConstants.ERROR_TITLE_INTERNAL_ERROR,
+                    EventNotificationServiceConstants.FAILED_TO_DELETE_TOPIC_ERROR_MSG,
+                    500);
+        }
     }
 
     public Optional<TopicDTO> getTopic(String orgId, String topicIdStr) {

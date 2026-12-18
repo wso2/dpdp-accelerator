@@ -170,7 +170,7 @@ public class TopicDAOImpl implements TopicDAO {
     }
 
     @Override
-    public boolean deregisterTopicAtomic(Connection conn, String topicId, String orgId) {
+    public boolean deleteTopicAtomic(Connection conn, String topicId, String orgId) {
         Objects.requireNonNull(conn, "Connection cannot be null.");
         try {
             EventNotificationCommonDBQueries queries = getQueries(conn);
@@ -203,7 +203,7 @@ public class TopicDAOImpl implements TopicDAO {
 
             int updated;
             try (PreparedStatement ps = conn.prepareStatement(queries.getUpdateTopicStatusGuardedQuery())) {
-                    ps.setString(1, TopicStatus.DEREGISTERED.getValue());
+                    ps.setString(1, TopicStatus.DELETED.getValue());
                     ps.setString(2, topicId);
                     ps.setString(3, orgId);
                     ps.setString(4, TopicStatus.ACTIVE.getValue());
@@ -213,7 +213,7 @@ public class TopicDAOImpl implements TopicDAO {
             return updated > 0;
         } catch (SQLException e) {
             throw new EventNotificationDaoException(
-                    String.format(EventNotificationCommonConstants.ERROR_DEREGISTERING_TOPIC, topicId), e);
+                    String.format(EventNotificationCommonConstants.ERROR_DELETING_TOPIC, topicId), e);
         }
     }
 
@@ -321,6 +321,71 @@ public class TopicDAOImpl implements TopicDAO {
                     String.format(EventNotificationCommonConstants.ERROR_LISTING_TOPICS, orgId), e);
         }
         return result;
+    }
+
+    @Override
+    public List<Topic> promoteUserTopicsToSystem(Connection conn, List<String> lowerTopicNames) {
+        if (conn == null) {
+            throw new IllegalArgumentException("Connection cannot be null.");
+        }
+        List<Topic> promotedTopics = new ArrayList<>();
+        if (lowerTopicNames == null || lowerTopicNames.isEmpty()) {
+            return promotedTopics;
+        }
+        try {
+            EventNotificationCommonDBQueries queries = getQueries(conn);
+            try (PreparedStatement ps = conn.prepareStatement(
+                    queries.getFindUserTopicsMatchingDefaultNamesQuery(lowerTopicNames.size()))) {
+                for (int i = 0; i < lowerTopicNames.size(); i++) {
+                    ps.setString(i + 1, lowerTopicNames.get(i));
+                }
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        promotedTopics.add(mapTopic(rs));
+                    }
+                }
+            }
+            if (!promotedTopics.isEmpty()) {
+                try (PreparedStatement ps = conn.prepareStatement(
+                        queries.getPromoteUserTopicsToSystemQuery(lowerTopicNames.size()))) {
+                    for (int i = 0; i < lowerTopicNames.size(); i++) {
+                        ps.setString(i + 1, lowerTopicNames.get(i));
+                    }
+                    ps.executeUpdate();
+                }
+            }
+            return promotedTopics;
+        } catch (SQLException e) {
+            throw new EventNotificationDaoException(
+                    EventNotificationCommonConstants.ERROR_PROMOTING_USER_TOPICS_TO_SYSTEM, e);
+        }
+    }
+
+    @Override
+    public List<String> getOrgsWithCompleteSystemTopics(Connection conn, List<String> lowerTopicNames) {
+        if (conn == null) {
+            throw new IllegalArgumentException("Connection cannot be null.");
+        }
+        List<String> orgIds = new ArrayList<>();
+        if (lowerTopicNames == null || lowerTopicNames.isEmpty()) {
+            return orgIds;
+        }
+        try (PreparedStatement ps = conn.prepareStatement(
+                getQueries(conn).getFindOrgsWithCompleteSystemTopicsQuery(lowerTopicNames.size()))) {
+            for (int i = 0; i < lowerTopicNames.size(); i++) {
+                ps.setString(i + 1, lowerTopicNames.get(i));
+            }
+            ps.setInt(lowerTopicNames.size() + 1, lowerTopicNames.size());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    orgIds.add(rs.getString(EventNotificationDBColumns.ORG_ID));
+                }
+            }
+        } catch (SQLException e) {
+            throw new EventNotificationDaoException(
+                    EventNotificationCommonConstants.ERROR_FINDING_ORGS_WITH_COMPLETE_SYSTEM_TOPICS, e);
+        }
+        return orgIds;
     }
 
     private Topic mapTopic(ResultSet rs) throws SQLException {

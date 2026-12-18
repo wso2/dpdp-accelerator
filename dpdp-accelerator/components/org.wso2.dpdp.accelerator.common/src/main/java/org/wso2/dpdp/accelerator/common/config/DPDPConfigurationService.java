@@ -79,6 +79,8 @@ public interface DPDPConfigurationService {
 
     boolean isEventNotificationSystemTopicsAutoCreateEnabled();
 
+    boolean isEventNotificationSystemTopicsVerifyOnStartupEnabled();
+
     boolean isEventNotificationLifecycleEventsPublishingEnabled();
 
     boolean isEventNotificationPayloadSigningEnabled();
@@ -92,6 +94,8 @@ public interface DPDPConfigurationService {
     int getEventNotificationPollingMaxEventsLimit();
 
     int getEventNotificationMaxSubscriptionTopics();
+
+    boolean isEventNotificationSubscriptionConstraintChecksEnabled();
 
     boolean isEventNotificationPollingRequestHmacValidationEnabled();
 

@@ -1,4 +1,7 @@
 {
+  "common": {
+    "back": "Back"
+  },
   "app": {
     "title": "Consent Portal"
   },
@@ -87,7 +90,6 @@
       "consentId": "Consent ID",
       "created": "Created",
       "validUntil": "Valid Until",
-      "back": "Back to Registry",
       "notFound": "Consent record not found",
       "managed": "Managed",
       "section": {
@@ -257,7 +259,9 @@
       "addVersion": "Add Version",
       "reset": "Reset",
       "search": "Search",
-      "setLatest": "Set as latest"
+      "setLatest": "Set as latest",
+      "expandVersion": "Show elements for version {{version}}",
+      "collapseVersion": "Hide elements for version {{version}}"
     },
     "fields": {
       "actions": "Actions",
@@ -284,7 +288,6 @@
     },
     "elements": {
       "add": "Add element",
-      "back": "Back to elements",
       "empty": "No elements match the selected filters.",
       "emptyTitle": "No elements found",
       "loadFailed": "Unable to load elements right now.",
@@ -315,7 +318,6 @@
     },
     "purposes": {
       "add": "Add purpose",
-      "back": "Back to purposes",
       "empty": "No purposes match the selected filters.",
       "emptyTitle": "No purposes found",
       "loadFailed": "Unable to load purposes right now.",
@@ -373,6 +375,7 @@
       "noProperties": "No custom properties.",
       "noVersions": "No versions are available.",
       "versionsLoadFailed": "Unable to load version history right now.",
+      "versionElementsLoadFailed": "Unable to load elements for this version right now.",
       "setLatestFailed": "Unable to set this version as the latest. Please try again."
     }
   },
@@ -454,7 +457,6 @@
       }
     },
     "detail": {
-      "back": "Back to my complaints",
       "notFound": "Complaint not found",
       "description": "Description",
       "awaitingInfo": {
@@ -558,7 +560,6 @@
         }
       },
       "case": {
-        "back": "Back to queue",
         "notFound": "Complaint not found",
         "dataPrincipal": "User",
         "resolvedLocked": "This complaint has been resolved and is now locked. You cannot reopen it directly — it can only be reopened if the client sends a new message.",
@@ -584,10 +585,10 @@
     "loadFailed": "Unable to load topics right now.",
     "status": {
       "active": "Active",
-      "deregistered": "Deregistered"
+      "deleted": "Deleted"
     },
     "filters": {
-      "searchPlaceholder": "Search by topic name, ID, or description",
+      "searchPlaceholder": "Search by topic name or description",
       "status": "Status",
       "allStatuses": "All Statuses",
       "search": "Search",
@@ -596,40 +597,39 @@
     "table": {
       "ariaLabel": "Topics management table",
       "name": "Topic Name",
-      "topicId": "Topic ID",
       "description": "Description",
       "status": "Status",
       "actions": "Actions",
-      "empty": "No registered topics found."
+      "empty": "No topics found."
     },
     "actions": {
-      "register": "Register Topic",
-      "delete": "Deregister topic",
-      "alreadyDeregistered": "This topic is already deregistered"
+      "register": "Create Topic",
+      "delete": "Delete topic",
+      "alreadyDeleted": "This topic is already deleted"
     },
     "dialog": {
-      "registerTitle": "Register Topic",
-      "registerSubtitle": "Register a new event notification topic for your organization",
+      "registerTitle": "Create Topic",
+      "registerSubtitle": "Create a new event notification topic for your organization",
       "nameLabel": "Topic Name",
       "namePlaceholder": "e.g. consent.revoke",
       "nameRequired": "Topic name is required.",
       "descriptionLabel": "Description",
       "descriptionPlaceholder": "Optional description of the topic purpose",
-      "registering": "Registering...",
-      "registerSubmit": "Register Topic"
+      "registering": "Creating...",
+      "registerSubmit": "Create Topic"
     },
     "deleteModal": {
-      "title": "Confirm Deregistration",
-      "message": "Are you sure you want to deregister topic \"{{name}}\"?",
-      "note": "Deregistering a topic prevents new subscriptions and publication of events to this topic.",
-      "confirm": "Deregister Topic"
+      "title": "Confirm Topic Deletion",
+      "message": "Are you sure you want to delete topic \"{{name}}\"?",
+      "note": "Deleting a topic prevents new subscriptions and publication of events to this topic.",
+      "confirm": "Delete Topic"
     }
   },
   "subscriptions": {
     "topicUi": {
       "selectionLimit": "This selection exceeds the {{max}}-topic limit. Narrow your search or clear some selected topics. No selections were changed.",
       "subscribedCount": "Subscribed Topics",
-      "close": "Close registration",
+      "close": "Close dialog",
       "topics": "Topics",
       "delivery": "Delivery",
       "chooseTopics": "Step 1 of 2 — choose topics",
@@ -718,17 +718,16 @@
       "empty": "No subscriptions found."
     },
     "actions": {
-      "register": "Register Subscription",
+      "register": "Create Subscription",
       "view": "View Details",
       "verify": "Re-verify webhook",
       "delete": "Delete subscription",
       "alreadyDeleted": "This subscription is already deleted",
-      "backToList": "Back to Subscriptions",
       "close": "Close"
     },
     "dialog": {
-      "registerTitle": "Register Subscription",
-      "registerSubtitle": "Configure a new event notification subscription and delivery mode",
+      "registerTitle": "Create Subscription",
+      "registerSubtitle": "Create and configure a new event notification subscription and delivery mode",
       "nameLabel": "Subscription Name",
       "namePlaceholder": "e.g. Orders Notification Webhook",
       "nameRequired": "Subscription name is required.",
@@ -752,8 +751,8 @@
       "secretRequired": "Shared secret is required.",
       "secretHelper": "Used to sign webhook payloads or authenticate poll requests",
       "generateSecret": "Generate new secret",
-      "registering": "Registering...",
-      "registerSubmit": "Register Subscription"
+      "registering": "Creating...",
+      "registerSubmit": "Create Subscription"
     },
     "deleteModal": {
       "title": "Confirm Subscription Deletion",
@@ -770,15 +769,11 @@
       "loadFailed": "Unable to load subscription details.",
       "name": "Subscription Name",
       "configTitle": "Subscription Configuration",
-      "configSubtitle": "General metadata, routing parameters, and filtering rules",
       "eventsTitle": "Delivery History & Execution Log",
-      "eventsSubtitle": "Recent event deliveries and retry attempts dispatched to this subscriber",
       "createdAt": "Created At",
       "updatedAt": "Last Updated",
       "sharedSecret": "Shared Secret",
-      "topicsSubtitle": "Active event topics registered for delivery on this subscription",
       "purposesTitle": "Subscribed Purposes",
-      "purposesSubtitle": "Consent purposes configured for event filtering",
       "allPurposesNotice": "This subscription receives events for all purposes.",
       "searchPurposes": "Search associated purposes",
       "noPurposes": "No matching purposes.",
@@ -800,7 +795,9 @@
       "httpStatus": "HTTP Status",
       "timestamp": "Timestamp",
       "errorDetails": "Error Details",
-      "noAttempts": "No execution attempts recorded."
+      "noAttempts": "No execution attempts recorded.",
+      "collapseEvidence": "Collapse completion evidence",
+      "expandEvidence": "Expand completion evidence"
     }
   },
   "events": {
@@ -856,18 +853,15 @@
       "close": "Close"
     },
     "details": {
-      "backToEvents": "Back to Events",
+      "title": "Event details",
       "loadFailed": "Unable to load event details.",
       "metadataTitle": "Event Metadata",
-      "metadataSubtitle": "Identifiers, topics, and dispatch timestamps",
       "payloadTitle": "Event Payload",
       "historyTitle": "Delivery Attempt History",
-      "historySubtitle": "Chronological execution attempts and HTTP response status",
       "noHistory": "No delivery attempts recorded.",
       "completionTitle": "Completion Evidence",
       "allPurposes": "All Purposes",
       "deliveriesTitle": "Downstream Subscriber Deliveries",
-      "deliveriesSubtitle": "All deliveries and completion statuses generated for this event",
       "noDeliveries": "No Deliveries Generated",
       "noDeliveriesMessage": "No active subscriptions matched this topic when the event occurred.",
       "copyPayloadSuccess": "Payload copied to clipboard.",

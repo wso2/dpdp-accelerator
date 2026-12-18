@@ -10,7 +10,7 @@ in CI was actually checking.
 
 | | |
 |---|---|
-| **Tests** | 202 across 54 spec files in 10 areas |
+| **Tests** | 211 across 55 spec files in 10 areas |
 | **Removed, not skipped** | `09.08`'s fan-out persistence rollback case, `09.10`'s stuck-in-flight reclaim case - see "What this suite cannot verify" |
 | **Skipped when unconfigured** | `04.09.03` (expiry cron); `09.10.01`, `09.10.02`, `09.10.03` (shortened backoff) |
 | **Rules and conventions** | [`AGENTS.md`](AGENTS.md) |
@@ -125,7 +125,7 @@ Same shape as elements, plus a type filter and version management (a Purpose has
 versions; exactly one is "latest" at a time - the one whose elements/properties/description the
 overview card shows).
 
-**18 tests, 5 spec files.**
+**19 tests, 5 spec files.**
 
 ### `03.01-admin-creating-purposes.spec.ts`
 
@@ -169,12 +169,13 @@ overview card shows).
 | `03.05.03` | Setting a version as latest moves the "Latest" label to it, and its own delete action becomes enabled | Also confirms the reverse: the version just promoted away from latest becomes deletable, and the newly-latest one's own delete becomes disabled. |
 | `03.05.04` | Deleting a non-latest version removes it from the version history |  |
 | `03.05.05` | A version referenced by a consent cannot be deleted | The server rejects this, but the frontend shows only a generic error - see "Product bugs the tests work around" below. |
+| `03.05.06` | Expanding each version row fetches and shows that version’s own elements and properties | Seeds two versions (`v1` and `v2`) with distinct elements and properties via API, expands both rows, and asserts each expanded panel displays only its own version-specific elements and properties. |
 
 ## `04-consents/` — Consent records
 
 The largest area. **Consent creation has no UI at all**, so `seedConsentViaApi` creates the Element, Purpose, and Consent all through the admin API - none of these tests exercise the create-Element/create-Purpose forms themselves (see `02-elements/02.01-*` and `03-purposes/03.01-*` for those). `state: PENDING` is expressed by supplying `authorizations` - the v2 API rejects an explicit `PENDING`.
 
-**49 tests, 12 spec files.**
+**50 tests, 12 spec files.**
 
 ### `04.01-user-viewing-consents.spec.ts`
 
@@ -194,6 +195,7 @@ The largest area. **Consent creation has no UI at all**, so `seedConsentViaApi` 
 | `04.02.02` | Searching by the exact service id finds the matching consent |  |
 | `04.02.03` | A service filter matching nothing shows the empty-results message |  |
 | `04.02.04` | A service search for only a partial match finds nothing | Finds nothing - serviceId is an exact server-side match, unlike the catalog's substring search. |
+| `04.02.05` | The pending view keeps state locked while filtering by Relation (Personal vs Managed) | Seeds one Personal-only (`user` as subject, `user2` as authorizer) and one Managed-only (`user2` as subject, `user` as authorizer) Pending consent under a single service id, switches between `Personal` and `Managed`, and confirms Clear resets Relation while staying in Pending view. |
 
 ### `04.03-user-acting-on-consents.spec.ts`
 
@@ -457,7 +459,7 @@ Two surfaces: the Data Principal's `/complaints` and the officer's `/complaint-m
 
 Mixed UI and API. Two server behaviours drive most of the test design: `groupId` is silently forced to the org id on every subscription, so tests read the *returned* `groupId` back and use two topics (or disjoint purpose filters) when they need two distinct subscriptions; and `GET /events` hardcodes the caller's orgId as `GROUP_ID`, so an event published under any other group id can never be found through it at all.
 
-**53 tests, 12 spec files.**
+**60 tests, 13 spec files.**
 
 ### `09.01-admin-managing-topics.spec.ts`
 
@@ -467,13 +469,13 @@ Mixed UI and API. Two server behaviours drive most of the test design: `groupId`
 | `09.01.02` | Leaving the topic name empty shows the required-field error and blocks submission | Blocked by **native** HTML constraint validation, so the component's own custom message is unreachable; asserts `validity.valid === false`, the observable outcome. |
 | `09.01.03` | Creating a topic whose name already exists is rejected case-insensitively | Rejected case-insensitively with the server's exact message; the API confirms only one row exists. |
 | `09.01.04` | Topic input is trimmed before persistence |  |
-| `09.01.05` | Deregisters a user-created topic with no active subscriptions |  |
+| `09.01.05` | Deletes a user-created topic with no active subscriptions |  |
 
 ### `09.02-admin-viewing-topics.spec.ts`
 
 | ID | Scenario | Notes |
 | --- | --- | --- |
-| `09.02.01` | The Topics list renders and paginates | Seeds one active topic. Deliberately not asserting a deregistered row - nothing here creates one. |
+| `09.02.01` | The Topics list renders and paginates | Seeds one active topic. Deliberately not asserting a deleted row - nothing here creates one. |
 | `09.02.02` | Searching by a partial topic name finds the matching row | Asserted with a filtered locator, never a loop over `rows.all()` - that snapshot approach flaked in CI twice. |
 
 ### `09.03-admin-viewing-subscriptions.spec.ts`
@@ -512,10 +514,10 @@ Server-side rules the Topics UI cannot reach.
 
 | ID | Scenario | Notes |
 | --- | --- | --- |
-| `09.06.01` | A topic with a live subscription cannot be deregistered | 409 "has active subscriptions"; the topic stays Active. |
-| `09.06.02` | Deregistering the same topic twice does not mutate it again |  |
-| `09.06.03` | Re-registering a previously deregistered topic name creates a new topic | A new topic id; the old row stays Deregistered. |
-| `09.06.04` | Any topic linked to a multi-topic subscription cannot be deregistered until the subscription is deleted | 409 "has active subscriptions" on all associated topics until subscription row is deleted. |
+| `09.06.01` | A topic with a live subscription cannot be deleted | 409 "has active subscriptions"; the topic stays Active. |
+| `09.06.02` | Deleting the same topic twice does not mutate it again |  |
+| `09.06.03` | Re-registering a previously deleted topic name creates a new topic | A new topic id; the old row stays Deregistered (`v1`) / Deleted (`v1.1`). |
+| `09.06.04` | Any topic linked to a multi-topic subscription cannot be deleted until the subscription is deleted | 409 "has active subscriptions" on all associated topics until subscription row is deleted. |
 
 ### `09.07-subscription-lifecycle-api.spec.ts` · API-only
 
@@ -523,16 +525,17 @@ Register conflicts, re-verification, and delete guards.
 
 | ID | Scenario | Notes |
 | --- | --- | --- |
-| `09.07.01` | An overlapping subscription with equivalent purposes and callback URL is rejected | Same canonicalized callback URL and equivalent purposes (different case/order/duplicates). |
-| `09.07.02` | The same tenant/group/topic cannot mix webhook and poll delivery modes | Rejected in both orders. |
+| `09.07.01` | Overlapping subscriptions with equivalent purposes and callback URL follow the constraint-check setting | 201 under default (`subscription_constraint_checks_enabled = false`); 409 when constraint checks are enabled. |
+| `09.07.02` | Mixing webhook and poll delivery modes on the same tenant/group/topic follows the constraint-check setting | 201 in both orders under default (`subscription_constraint_checks_enabled = false`); 409 when constraint checks are enabled. |
 | `09.07.03` | An active or deleted subscription cannot be re-verified |  |
 | `09.07.04` | Deleting a subscription soft-deletes it while preserving its record | A soft delete: status becomes `deleted` but the record and its delivery list stay readable. |
 | `09.07.05` | A subscription with a pending delivery cannot be deleted | 409 EN-4090; the subscription stays active. |
 | `09.07.06` | Deleting an already-deleted subscription returns not found |  |
 | `09.07.07` | Registering with empty topics or duplicate topic names is rejected | 400 with descriptive error message. |
 | `09.07.08` | Registering with a non-existent or inactive topic is rejected | 404 with topic not active in organization error. |
-| `09.07.09` | Multi-topic subscriptions containing user lifecycle topics require the all purpose filter | 422 with lifecycle topic filter requirement error. |
-| `09.07.10` | Delivery mode conflict is rejected when any topic overlaps in the same group | 409 across shared topic associations. |
+| `09.07.09` | Multi-topic subscriptions containing user lifecycle topics require the all purpose filter | 422 with lifecycle topic filter requirement error. Covered through v1 only (shares user.data.change across versions in parallel runs). |
+| `09.07.10` | Mixing delivery modes across a shared topic in a multi-topic subscription follows the constraint-check setting | 201 across shared topic associations under default (`subscription_constraint_checks_enabled = false`); 409 when constraint checks are enabled. |
+| `09.07.11` | Multiple poll subscriptions on the same topic each receive their own delivery for a published event | Two poll subscriptions on the same topic both succeed (201) and each receives a distinct delivery record when an event is published. |
 
 ### `09.08-publishing-events-api.spec.ts` · API-only
 
@@ -541,8 +544,8 @@ Register conflicts, re-verification, and delete guards.
 | ID | Scenario | Notes |
 | --- | --- | --- |
 | `09.08.01` | Publishing an event creates matching delivery records atomically | Readable from the event side and the subscription side, with the payload marker intact. |
-| `09.08.02` | Publishing without a group-id header is rejected |  |
-| `09.08.03` | Publishing to an unknown or deregistered topic is rejected |  |
+| `09.08.02` | Publishing without a group-id header is rejected | Covered through v1 only - v1.1 does not require a `group-id` header on publish (see `09.13.02`). |
+| `09.08.03` | Publishing to an unknown or deleted topic is rejected |  |
 | `09.08.04` | A null or missing payload is rejected rather than treated as an empty object | 422 EN-4002 - not silently treated as `{}`. |
 | `09.08.05` | An ALL-filter subscription receives every event regardless of purposes | No/one/many purposes, exactly one delivery each. |
 | `09.08.06` | SPECIFIC purpose matching is case-insensitive and requires overlap | Overlapping purposes deliver; unrelated ones do not. |
@@ -556,7 +559,7 @@ Query and delivery-scoping rules on the read endpoints.
 | ID | Scenario | Notes |
 | --- | --- | --- |
 | `09.09.01` | The subscriptionId filter returns only events delivered to that subscription | Checked in both directions. |
-| `09.09.02` | A delivery id belonging to another subscription can't be read through the wrong subscription path | 404 through the wrong subscription, OK through the right one. |
+| `09.09.02` | A delivery id belonging to another subscription can't be read through the wrong subscription path | 404 through the wrong subscription, OK through the right one. Covered through v1 only - the subscription-nested delivery path does not exist in v1.1. |
 
 ### `09.10-webhook-delivery-api.spec.ts` · API-only
 
@@ -578,7 +581,7 @@ Two independently provisioned throwaway tenants; `TENANT.ORG_ID` is the isolatio
 | --- | --- | --- |
 | `09.11.01` | Tenants with the same topic name receive separate topic identities and lists | Different topic ids and disjoint lists. |
 | `09.11.02` | Tenant A cannot read, delete, verify, or list history for tenant B resources | 404 - never 403 - on every cross-tenant operation, and tenant B's own view is unaffected. |
-| `09.11.03` | A newly created tenant receives Event Notification authorization and default topics | The five system topics exist as active/system, and the owner can create user topics and subscriptions with no manual API-resource registration. |
+| `09.11.03` | A newly created tenant receives Event Notification authorization and default topics | The six system topics exist as active/system, and the owner can create user topics and subscriptions with no manual API-resource registration. |
 
 ### `09.12-deadlock-repro.spec.ts` · API-only
 
@@ -590,6 +593,20 @@ PostgreSQL, H2, and any deployment where the `ACTIVE_NAME` index fix is applied.
 | ID | Scenario | Notes |
 | --- | --- | --- |
 | `09.12.01` | Concurrent publish and subscribe must not produce EN-5001 (MySQL deadlock) | 3 worker pairs × 30 publish + 30 subscribe iterations; asserts zero HTTP 500 responses on POST /events. |
+
+### `09.13-v1-1-features.spec.ts`
+
+V1.1 specific features: split delivery reads, event polling with HMAC verification, manual retry rules, delivery endpoint scopes, and delivery completion evidence.
+
+| ID | Scenario | Notes |
+| --- | --- | --- |
+| `09.13.01` | V1.1 split read returns delivery details without history and attempts via history endpoint | `GET /deliveries/{id}` returns delivery metadata/evidence without attempt history, while `GET /deliveries/{id}/history` returns the attempt list. |
+| `09.13.02` | V1.1 publish without group-id header and poll with signature headers | Publishes without `group-id` header; verifies polling via `POST /events/poll` with signature headers (asserts 401 when `eventNotifications.pollingRequestHmacValidationEnabled` is true or 200 when disabled by default, and verifies the decoded JWS in `sets` matches the published `eventId`). |
+| `09.13.03` | Manual retry on a poll delivery is rejected with 409 Conflict | `POST /deliveries/{id}/retry` returns 409 Conflict with `EN-4003`. |
+| `09.13.04` | Access control on /v1.1/deliveries/* requires notifications:subscriptions:read | Token with only `notifications:events:read` receives 403 Forbidden; token with `notifications:subscriptions:read` succeeds. |
+| `09.13.05` | Webhook completion records evidence, rejects invalid signatures and duplicate completions | **Skipped unless webhook receiver is configured.** Records completion evidence on `POST /deliveries/{id}/completion`, rejects invalid signatures, and rejects duplicate completions with 409 Conflict. |
+| `09.13.06` | Creating a consent publishes a consent.create event with the resolved status | Subscribes to `consent.create` in poll mode, creates a direct consent (`ACTIVE`) and an authorization-backed consent (`PENDING`) via `seedConsentViaApi`, and polls to verify both events arrive with the expected `consentId` and `currentStatus`. |
+
 
 
 ## `10-dashboard/` — Dashboard counts and links

@@ -95,6 +95,8 @@ public final class DPDPCommonConstants {
             "EventNotifications.WorkerShutdownTimeoutSeconds";
     public static final String EVENT_NOTIFICATIONS_SYSTEM_TOPICS_AUTO_CREATE_ENABLED =
             "EventNotifications.SystemTopics.AutoCreateEnabled";
+    public static final String EVENT_NOTIFICATIONS_SYSTEM_TOPICS_VERIFY_ON_STARTUP_ENABLED =
+            "EventNotifications.SystemTopics.VerifyOnStartupEnabled";
     public static final String EVENT_NOTIFICATIONS_PAYLOAD_SIGNING_ENABLED =
             "EventNotifications.PayloadSigning.Enabled";
     public static final String EVENT_NOTIFICATIONS_PAYLOAD_SIGNING_AUDIENCE =
@@ -111,6 +113,8 @@ public final class DPDPCommonConstants {
             "EventNotifications.Polling.RequestHmacValidationEnabled";
     public static final String EVENT_NOTIFICATIONS_MAX_SUBSCRIPTION_TOPICS =
             "EventNotifications.Subscription.MaxTopics";
+    public static final String EVENT_NOTIFICATIONS_SUBSCRIPTION_CONSTRAINT_CHECKS_ENABLED =
+            "EventNotifications.Subscription.SubscriptionConstraintChecksEnabled";
 
     public static final int DEFAULT_EVENT_NOTIFICATIONS_THREAD_POOL_SIZE = 4;
     public static final long DEFAULT_EVENT_NOTIFICATIONS_BASE_BACKOFF_SECONDS = 5L;
@@ -128,6 +132,7 @@ public final class DPDPCommonConstants {
     public static final int DEFAULT_EVENT_NOTIFICATIONS_PENDING_SUBSCRIPTION_RECOVERY_INTERVAL_SECONDS = 30;
     public static final int DEFAULT_EVENT_NOTIFICATIONS_PENDING_SUBSCRIPTION_RECOVERY_BATCH_SIZE = 20;
     public static final int DEFAULT_EVENT_NOTIFICATIONS_WORKER_SHUTDOWN_TIMEOUT_SECONDS = 5;
+    public static final boolean DEFAULT_EVENT_NOTIFICATIONS_SYSTEM_TOPICS_VERIFY_ON_STARTUP_ENABLED = true;
     public static final boolean DEFAULT_EVENT_NOTIFICATIONS_PAYLOAD_SIGNING_ENABLED = true;
     public static final String DEFAULT_EVENT_NOTIFICATIONS_PAYLOAD_SIGNING_AUDIENCE =
             "dpdp-event-notifications";
@@ -137,6 +142,7 @@ public final class DPDPCommonConstants {
     public static final int DEFAULT_EVENT_NOTIFICATIONS_POLLING_MAX_EVENTS_LIMIT = 100;
     public static final boolean DEFAULT_EVENT_NOTIFICATIONS_POLLING_REQUEST_HMAC_VALIDATION_ENABLED = false;
     public static final int DEFAULT_EVENT_NOTIFICATIONS_MAX_SUBSCRIPTION_TOPICS = 100;
+    public static final boolean DEFAULT_EVENT_NOTIFICATIONS_SUBSCRIPTION_CONSTRAINT_CHECKS_ENABLED = false;
 
     public static final String CONSENT_HISTORY_ENABLED = "ConsentHistory.Enabled";
     public static final String CONSENT_HISTORY_SNAPSHOT_ENABLED = "ConsentHistory.SnapshotEnabled";

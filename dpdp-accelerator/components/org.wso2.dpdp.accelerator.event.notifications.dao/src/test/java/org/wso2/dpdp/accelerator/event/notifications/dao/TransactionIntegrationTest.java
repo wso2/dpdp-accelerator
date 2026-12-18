@@ -161,6 +161,42 @@ public class TransactionIntegrationTest {
     }
 
     @Test
+    public void addSubscriptionWithDuplicateAndMixedCasePurposesSucceeds() throws Exception {
+        TopicDAOImpl topics = new TopicDAOImpl();
+        topics.addTopic(connection, new Topic("topic-dup-purposes", "org-1", "dup-p", "", TopicStatus.ACTIVE.getValue()));
+        connection.commit();
+
+        Subscription subscription = new Subscription();
+        subscription.setSubscriptionId("sub-dup-p");
+        subscription.setName("sub-dup-p-name");
+        subscription.setOrgId("org-1");
+        subscription.setGroupId("group-1");
+        subscription.setTopicIds(Collections.singletonList("topic-dup-purposes"));
+        subscription.setPurposeFilterMode("SPECIFIC");
+        subscription.setPurposes(java.util.Arrays.asList("profile", "ACCOUNT", "account"));
+        subscription.setDeliveryMode("WEBHOOK");
+        subscription.setCallbackUrl("https://example.com/callback");
+        subscription.setSharedSecret("secret");
+        subscription.setStatus("PENDING");
+
+        new SubscriptionDAOImpl().addSubscription(connection, subscription);
+        connection.commit();
+
+        assertEquals(subscription.getPurposes(), java.util.Arrays.asList("profile", "ACCOUNT"));
+        try (PreparedStatement ps = connection.prepareStatement(
+                "SELECT PURPOSE_NAME FROM SUBSCRIPTION_PURPOSE WHERE SUBSCRIPTION_ID = ? ORDER BY PURPOSE_NAME")) {
+            ps.setString(1, "sub-dup-p");
+            try (ResultSet rs = ps.executeQuery()) {
+                assertTrue(rs.next());
+                assertEquals(rs.getString(1), "ACCOUNT");
+                assertTrue(rs.next());
+                assertEquals(rs.getString(1), "profile");
+                assertFalse(rs.next());
+            }
+        }
+    }
+
+    @Test
     public void manualRetryCanBePreparedRepeatedlyWheneverFailed() throws Exception {
         Timestamp now = new Timestamp(System.currentTimeMillis());
         new TopicDAOImpl().addTopic(connection,
@@ -227,23 +263,23 @@ public class TransactionIntegrationTest {
     }
 
     @Test
-    public void topicCanBeUpdatedAndDeregisteredWithoutSubscriptions() throws Exception {
+    public void topicCanBeUpdatedAndDeletedWithoutSubscriptions() throws Exception {
         TopicDAOImpl dao = new TopicDAOImpl();
         assertTrue(dao.addTopic(connection,
                 new Topic("topic-1", "org-1", "accounts", "", TopicStatus.ACTIVE.getValue())));
         assertTrue(dao.updateTopicStatus(connection, "topic-1", "org-1", TopicStatus.ACTIVE));
-        assertTrue(dao.deregisterTopicAtomic(connection, "topic-1", "org-1"));
+        assertTrue(dao.deleteTopicAtomic(connection, "topic-1", "org-1"));
         try (PreparedStatement ps = connection.prepareStatement("SELECT STATUS FROM TOPIC WHERE TOPIC_ID = ?")) {
             ps.setString(1, "topic-1");
             try (ResultSet rs = ps.executeQuery()) {
                 assertTrue(rs.next());
-                assertEquals(rs.getString(1), TopicStatus.DEREGISTERED.getValue());
+                assertEquals(rs.getString(1), TopicStatus.DELETED.getValue());
             }
         }
     }
 
     @Test
-    public void deregisteredTopicNameCanBeRecreatedWithANewIdRepeatedly() throws Exception {
+    public void deletedTopicNameCanBeRecreatedWithANewIdRepeatedly() throws Exception {
         TopicDAOImpl dao = new TopicDAOImpl();
         String previousTopicId = null;
 
@@ -253,9 +289,9 @@ public class TransactionIntegrationTest {
             assertTrue(dao.addTopic(connection,
                     new Topic(topicId, "org-1", cycle % 2 == 0 ? "ACCOUNTS" : "accounts", "",
                             TopicStatus.ACTIVE.getValue())));
-            assertTrue(dao.deregisterTopicAtomic(connection, topicId, "org-1"));
-            assertFalse(dao.deregisterTopicAtomic(connection, topicId, "org-1"),
-                    "A deregistered topic must not transition again");
+            assertTrue(dao.deleteTopicAtomic(connection, topicId, "org-1"));
+            assertFalse(dao.deleteTopicAtomic(connection, topicId, "org-1"),
+                    "A deleted topic must not transition again");
             previousTopicId = topicId;
         }
 
@@ -301,8 +337,14 @@ public class TransactionIntegrationTest {
         CountDownLatch start = new CountDownLatch(1);
         ExecutorService executor = Executors.newFixedThreadPool(2);
         try {
-            Future<Boolean> first = executor.submit(() -> createMultiTopicWhenReady(start, "sub-a", false));
-            Future<Boolean> second = executor.submit(() -> createMultiTopicWhenReady(start, "sub-b", true));
+            org.wso2.dpdp.accelerator.common.config.DPDPConfigurationService config =
+                    org.mockito.Mockito.mock(org.wso2.dpdp.accelerator.common.config.DPDPConfigurationService.class);
+            org.mockito.Mockito.when(config.isEventNotificationSubscriptionConstraintChecksEnabled()).thenReturn(true);
+            SubscriptionDAOImpl subscriptionDAO = new SubscriptionDAOImpl(config);
+            Future<Boolean> first = executor.submit(() -> createMultiTopicWhenReady(start, "sub-a", false,
+                    subscriptionDAO, "topic-a", "topic-b"));
+            Future<Boolean> second = executor.submit(() -> createMultiTopicWhenReady(start, "sub-b", true,
+                    subscriptionDAO, "topic-a", "topic-b"));
             start.countDown();
             assertTrue(first.get(5, TimeUnit.SECONDS) ^ second.get(5, TimeUnit.SECONDS));
             try (Statement statement = connection.createStatement();
@@ -315,7 +357,35 @@ public class TransactionIntegrationTest {
         }
     }
 
-    private boolean createMultiTopicWhenReady(CountDownLatch start, String id, boolean reverse) throws Exception {
+    @Test(timeOut = 10000)
+    public void concurrentReversedTopicSetsAllowBothSubscriptionsWhenConstraintChecksDisabled() throws Exception {
+        TopicDAOImpl topics = new TopicDAOImpl();
+        topics.addTopic(connection, new Topic("topic-c", "org-1", "c", "", TopicStatus.ACTIVE.getValue()));
+        topics.addTopic(connection, new Topic("topic-d", "org-1", "d", "", TopicStatus.ACTIVE.getValue()));
+        connection.commit();
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            SubscriptionDAOImpl subscriptionDAO = new SubscriptionDAOImpl();
+            Future<Boolean> first = executor.submit(() -> createMultiTopicWhenReady(start, "sub-c", false,
+                    subscriptionDAO, "topic-c", "topic-d"));
+            Future<Boolean> second = executor.submit(() -> createMultiTopicWhenReady(start, "sub-d", true,
+                    subscriptionDAO, "topic-c", "topic-d"));
+            start.countDown();
+            assertTrue(first.get(5, TimeUnit.SECONDS) && second.get(5, TimeUnit.SECONDS));
+            try (Statement statement = connection.createStatement();
+                    ResultSet rows = statement.executeQuery(
+                            "SELECT COUNT(*) FROM SUBSCRIPTION_TOPIC WHERE SUBSCRIPTION_ID IN ('sub-c', 'sub-d')")) {
+                assertTrue(rows.next());
+                assertEquals(rows.getInt(1), 4, "Both subscriptions must commit their topic associations");
+            }
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    private boolean createMultiTopicWhenReady(CountDownLatch start, String id, boolean reverse,
+            SubscriptionDAOImpl subscriptionDAO, String firstTopic, String secondTopic) throws Exception {
         try (Connection conn = DriverManager.getConnection("jdbc:h2:mem:" + databaseName + ";DB_CLOSE_DELAY=-1")) {
             conn.setAutoCommit(false);
             start.await();
@@ -325,8 +395,8 @@ public class TransactionIntegrationTest {
             subscription.setName(id + "-name");
             subscription.setOrgId("org-1");
             subscription.setGroupId("group-1");
-            subscription.setTopicIds(reverse ? java.util.Arrays.asList("topic-b", "topic-a")
-                    : java.util.Arrays.asList("topic-a", "topic-b"));
+            subscription.setTopicIds(reverse ? java.util.Arrays.asList(secondTopic, firstTopic)
+                    : java.util.Arrays.asList(firstTopic, secondTopic));
             subscription.setPurposeFilterMode("ALL");
             subscription.setPurposes(Collections.emptyList());
             subscription.setDeliveryMode("POLL");
@@ -334,7 +404,7 @@ public class TransactionIntegrationTest {
             subscription.setCreatedAt(now);
             subscription.setUpdatedAt(now);
             try {
-                new SubscriptionDAOImpl().addSubscription(conn, subscription);
+                subscriptionDAO.addSubscription(conn, subscription);
                 conn.commit();
                 return true;
             } catch (EventNotificationDuplicateResourceException expected) {
@@ -426,7 +496,7 @@ public class TransactionIntegrationTest {
             try {
                 Future<Boolean> deregistration = executor.submit(() -> {
                     attempted.countDown();
-                    boolean result = topicDAO.deregisterTopicAtomic(deregister, "topic-1", "org-1");
+                    boolean result = topicDAO.deleteTopicAtomic(deregister, "topic-1", "org-1");
                     deregister.commit();
                     return result;
                 });
@@ -517,7 +587,7 @@ public class TransactionIntegrationTest {
         TopicDAOImpl topicDAO = new TopicDAOImpl();
         assertTrue(topicDAO.addTopic(connection,
                 new Topic("topic-1", "org-1", "accounts", "", TopicStatus.ACTIVE.getValue())));
-        assertTrue(topicDAO.deregisterTopicAtomic(connection, "topic-1", "org-1"));
+        assertTrue(topicDAO.deleteTopicAtomic(connection, "topic-1", "org-1"));
 
         Event event = new Event("event-1", "org-1", "group-1", "topic-1", "{}",
                 new Timestamp(System.currentTimeMillis()));

@@ -42,7 +42,7 @@ export class PurposeDetailPage {
       .filter({ has: page.getByRole('heading', { name: 'Properties' }) })
       .getByRole('table')
     this.loadFailedMessage = page.getByText('Unable to load purposes right now.')
-    this.backButton = page.getByRole('button', { name: 'Back to purposes' })
+    this.backButton = page.getByRole('button', { name: /^Back/ })
     // Only rendered for a persona holding PURPOSES_WRITE - see the identical `canWrite` gate in
     // ElementDetailsPage.tsx. "Delete", not "Delete Purpose" - that text belongs to the
     // confirmation dialog, see PurposeDeleteDialog. `.first()`: every Purpose has at least one
@@ -68,6 +68,19 @@ export class PurposeDetailPage {
 
   versionRow(version: string): Locator {
     return this.versionsTable.getByRole('row', { name: new RegExp(version) })
+  }
+
+  expandVersionButton(version: string): Locator {
+    return this.versionsTable.getByRole('button', { name: `Show elements for version ${version}`, exact: true })
+  }
+
+  collapseVersionButton(version: string): Locator {
+    return this.versionsTable.getByRole('button', { name: `Hide elements for version ${version}`, exact: true })
+  }
+
+  /** The collapsible details row rendered immediately after `versionRow(version)`. */
+  versionDetailsRow(version: string): Locator {
+    return this.versionRow(version).locator('xpath=following-sibling::tr[1]')
   }
 
   /** Data rows only - scoped to tbody so the header row is never counted as a version. */

@@ -183,56 +183,70 @@ secure = "false"
 http_method = "all"
 
 [[resource.access_control]]
-context = "(.*)/api/dpdp/event-notifications/v1/topics(.*)"
+context = "(.*)/api/dpdp/event-notifications/v1(\\.1)?/topics(.*)"
 allowed_auth_handlers = ["OAuthAuthentication"]
 secure = "true"
 http_method = "GET"
 scopes = ["notifications:topics:read"]
 
 [[resource.access_control]]
-context = "(.*)/api/dpdp/event-notifications/v1/topics(.*)"
+context = "(.*)/api/dpdp/event-notifications/v1(\\.1)?/topics(.*)"
 allowed_auth_handlers = ["OAuthAuthentication"]
 secure = "true"
 http_method = "POST,DELETE"
 scopes = ["notifications:topics:write"]
 
 [[resource.access_control]]
-context = "(.*)/api/dpdp/event-notifications/v1/subscriptions(.*)"
+context = "(.*)/api/dpdp/event-notifications/v1(\\.1)?/subscriptions(.*)"
 allowed_auth_handlers = ["OAuthAuthentication"]
 secure = "true"
 http_method = "GET"
 scopes = ["notifications:subscriptions:read"]
 
 [[resource.access_control]]
-context = "(.*)/api/dpdp/event-notifications/v1/subscriptions(.*)"
+context = "(.*)/api/dpdp/event-notifications/v1(\\.1)?/subscriptions(.*)"
 allowed_auth_handlers = ["OAuthAuthentication"]
 secure = "true"
 http_method = "POST,DELETE"
 scopes = ["notifications:subscriptions:write"]
 
 [[resource.access_control]]
-context = "(.*)/api/dpdp/event-notifications/v1/events/poll(.*)"
+context = "(.*)/api/dpdp/event-notifications/v1(\\.1)?/events/poll(.*)"
 allowed_auth_handlers = ["OAuthAuthentication"]
 secure = "true"
 http_method = "POST"
 scopes = ["notifications:events:poll"]
 
 [[resource.access_control]]
-context = "(.*)/api/dpdp/event-notifications/v1/deliveries/([^/]+)/completion"
+context = "(.*)/api/dpdp/event-notifications/v1(\\.1)?/deliveries/([^/]+)/completion"
 allowed_auth_handlers = ["OAuthAuthentication"]
 secure = "true"
 http_method = "POST"
 scopes = ["notifications:event-deliveries:complete"]
 
 [[resource.access_control]]
-context = "(.*)/api/dpdp/event-notifications/v1/events(.*)"
+context = "(.*)/api/dpdp/event-notifications/v1(\\.1)?/deliveries/([^/]+)/retry"
+allowed_auth_handlers = ["OAuthAuthentication"]
+secure = "true"
+http_method = "POST"
+scopes = ["notifications:subscriptions:write"]
+
+[[resource.access_control]]
+context = "(.*)/api/dpdp/event-notifications/v1(\\.1)?/deliveries(.*)"
+allowed_auth_handlers = ["OAuthAuthentication"]
+secure = "true"
+http_method = "GET"
+scopes = ["notifications:subscriptions:read"]
+
+[[resource.access_control]]
+context = "(.*)/api/dpdp/event-notifications/v1(\\.1)?/events(.*)"
 allowed_auth_handlers = ["OAuthAuthentication"]
 secure = "true"
 http_method = "GET"
 scopes = ["notifications:events:read"]
 
 [[resource.access_control]]
-context = "(.*)/api/dpdp/event-notifications/v1/events(.*)"
+context = "(.*)/api/dpdp/event-notifications/v1(\\.1)?/events(.*)"
 allowed_auth_handlers = ["OAuthAuthentication"]
 secure = "true"
 http_method = "POST"
@@ -282,7 +296,7 @@ custom_webapps = [
     "/consent-portal/",
     "/api/dpdp/consent-mgt/v1/",
     "/api/dpdp/complaints/v1/",
-    "/api/dpdp/event-notifications/v1/"
+    "/api/dpdp/event-notifications/"
 ]
 # ---- /me/complaints/* (Data Principal, :self scopes) ----
 [[resource.access_control]]
@@ -432,9 +446,13 @@ email_notifications_enabled = false
 
 # Event Notification Framework runtime settings.
 [dpdp_accelerator.event_notifications]
-# Automatically reconciles the DPDP system topics (consent.update, consent.revoke, etc.) for
-# every tenant on create/update. Set false to manage system topics manually instead.
+# Automatically creates the DPDP system topics (consent.update, consent.revoke, consent.create, etc.)
+# for every tenant on create/update. Set false to manage system topics manually instead.
 system_topics_auto_create_enabled = true
+# Verifies and provisions missing DPDP system topics across existing active tenants at server startup
+# when both this setting and system_topics_auto_create_enabled are true. Active user-created topics
+# matching a system topic name are promoted to system topics and can no longer be deregistered.
+system_topics_verify_on_startup_enabled = true
 
 [dpdp_accelerator.event_notifications.payload_signing]
 enabled = true
@@ -442,7 +460,7 @@ audience = "dpdp-event-notifications"
 
 [dpdp_accelerator.event_notifications.lifecycle_events]
 #Controls whether consent and user lifecycle events are automatically published to the Event Notification
-# Framework for the five predefined topics.
+# Framework for the six predefined topics.
 publishing_enabled = true
 
 [dpdp_accelerator.event_notifications.polling]
@@ -450,6 +468,12 @@ default_return_immediately = true
 default_max_events = 20
 max_events_limit = 100
 request_hmac_validation_enabled = false
+
+[dpdp_accelerator.event_notifications.subscription]
+# Enforces subscription conflict constraints (mixed delivery mode and overlapping purpose filter checks).
+# When false (default), multiple subscriptions can subscribe to the same topic with overlapping filters,
+# while active subscription name uniqueness is always preserved.
+subscription_constraint_checks_enabled = false
 
 # Webhook delivery: callback URL validation, delivery worker sizing, retry/backoff, and
 # subscription-verification behavior.

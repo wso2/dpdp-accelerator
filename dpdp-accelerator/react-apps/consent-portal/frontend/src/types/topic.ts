@@ -16,7 +16,7 @@
  * under the License.
  */
 
-export const TOPIC_STATUSES = ['ACTIVE', 'DEREGISTERED'] as const
+export const TOPIC_STATUSES = ['ACTIVE', 'DELETED'] as const
 
 export type TopicStatus = (typeof TOPIC_STATUSES)[number]
 
@@ -31,6 +31,12 @@ export interface TopicRecord {
   status: TopicStatus | string
   initiatedBy?: string
   subscriptionCount?: number
+}
+
+/** Response of the deregister action: only what the action changed. */
+export interface TopicStatusUpdate {
+  topicId: string
+  status: TopicStatus | string
 }
 
 export interface TopicListQueryParams {
