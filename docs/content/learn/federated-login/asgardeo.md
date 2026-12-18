@@ -137,14 +137,20 @@ Next, add Asgardeo as an identity provider (IdP) in WSO2 Identity Server.
    The **Authorized redirect URL** shown here must exactly match the redirect URL registered in Asgardeo. If the values differ, update the Asgardeo application to use the URL shown in WSO2 Identity Server.
    :::
 
-6. Select the **Just-in-Time Provisioning** tab, turn on **Just-in-Time (JIT) User Provisioning**, enter the following values, and click **Update**. WSO2 Identity Server then creates a local user for each Asgardeo user at their first sign-in, with the email address as the username.
+6. Select the **Just-in-Time Provisioning** tab, turn on **Just-in-Time (JIT) User Provisioning**, enter the following values, and click **Update**. At each Asgardeo user's first sign-in, WSO2 Identity Server links them to the existing local account with the same email address, or creates one with the email address as the username.
 
    | Parameter | Value |
    | :--- | :--- |
    | User store domain to always provision users | `PRIMARY` |
    | Provisioning scheme | **Provision silently** |
-   | Attribute synchronization method | **Override all** |
+   | Attribute synchronization method | **Preserve local** |
    | Local account linking | Select **Enable local account linking** |
+
+   **Preserve local** updates the attributes that Asgardeo sends at each sign-in and keeps any other attributes of the local account.
+
+   :::note
+   The email address must be a valid username for WSO2 Identity Server. With the DPDP Accelerator's default configuration, usernames must be email addresses whose top-level domain has two to four letters (`UsernameJavaRegEx` under `[user_store.properties]` in `deployment.toml`). A user whose email address uses a longer top-level domain, such as `user@example.technology`, cannot complete their first sign-in. Widen the pattern if your users have such addresses.
+   :::
 
 ## Configure user attributes
 
@@ -234,10 +240,10 @@ Test the integration with an Asgardeo account that belongs to one of the configu
 3. Sign in with an Asgardeo account that belongs to one of the configured role groups. If Asgardeo asks for consent to share your attributes, allow it.
 
 4. Confirm the following:
-   - The Consent Portal shows the user's email address as the username.
+   - The Consent Portal shows the username of the user's account: their email address, or the existing username of a linked local account.
    - The pages for the user's role are available.
-   - **My Consents** lists the consents recorded for the user's email address.
-   - A user with the Asgardeo email address as the username appears under **User Management** → **Users** in WSO2 Identity Server.
+   - **My Consents** lists the consents recorded for that username.
+   - Under **User Management** → **Users** in WSO2 Identity Server, the user has an account with their Asgardeo email address as the username. If a local account with that email address already existed, the user is linked to it instead, and that account keeps its own username.
 
 :::note
 Group membership is evaluated at sign-in. After changing a user's group membership, have the user sign out and sign in again.

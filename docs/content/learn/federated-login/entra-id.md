@@ -153,14 +153,20 @@ Next, add Microsoft Entra ID as an identity provider (IdP) in WSO2 Identity Serv
    The **Authorized redirect URL** shown here must exactly match the redirect URI registered in Entra ID. If the values differ, update the app registration to use the URL shown in WSO2 Identity Server.
    :::
 
-6. Select the **Just-in-Time Provisioning** tab, turn on **Just-in-Time (JIT) User Provisioning**, enter the following values, and click **Update**. WSO2 Identity Server then creates a local user for each Entra ID user at their first sign-in, with the Entra ID `upn` as the username.
+6. Select the **Just-in-Time Provisioning** tab, turn on **Just-in-Time (JIT) User Provisioning**, enter the following values, and click **Update**. At each Entra ID user's first sign-in, WSO2 Identity Server links them to the existing local account with the same username, or creates one with the Entra ID `upn` as the username.
 
    | Parameter | Value |
    | :--- | :--- |
    | User store domain to always provision users | `PRIMARY` |
    | Provisioning scheme | **Provision silently** |
-   | Attribute synchronization method | **Override all** |
+   | Attribute synchronization method | **Preserve local** |
    | Local account linking | Select **Enable local account linking** |
+
+   **Preserve local** updates the attributes that Entra ID sends at each sign-in and keeps any other attributes of the local account.
+
+   :::note
+   The `upn` must be a valid username for WSO2 Identity Server. With the DPDP Accelerator's default configuration, usernames must be email addresses whose top-level domain has two to four letters (`UsernameJavaRegEx` under `[user_store.properties]` in `deployment.toml`). A user whose `upn` uses a longer top-level domain, such as `user@example.technology`, cannot complete their first sign-in. Widen the pattern if your organization uses such domains.
+   :::
 
 ## Configure user attributes
 
@@ -179,8 +185,10 @@ Map the claims received from Entra ID to the corresponding WSO2 Identity Server 
 3. Set **Subject Attribute** to `upn`, then click **Update**.
 
    <figure className="doc-figure">
-     <img src={require('@site/assets/images/learn/federated-login/is-connection-attributes.png').default} alt="Attributes tab with the groups, preferred_username and upn mappings and the Subject Attribute set to preferred_username" />
+     <img src={require('@site/assets/images/learn/federated-login/is-connection-attributes.png').default} alt="Attributes tab with the groups, preferred_username and upn mappings and the Subject Attribute set to upn" width="790" />
    </figure>
+
+4. Go to the **Just-in-Time Provisioning** tab. Under **Link account if**, enter `upn` as the **Federated attribute**, select **Username** as the **Local attribute**, and click **Update**. This links an Entra ID user to an existing local account whose username is their `upn`. Without a rule, linking matches on email address, which Entra ID does not send in this configuration.
 
 ## Map Entra ID groups to DPDP roles
 
@@ -255,7 +263,7 @@ Test the integration with an Entra ID account that belongs to one of the configu
    - The pages for the user's role are available.
    - **My Consents** lists the consents recorded for the user's username.
    - For a consent requested on someone else's behalf, the named authorizers are listed and can approve or reject it.
-   - A user with the Entra ID `upn` as the username appears under **User Management** → **Users** in WSO2 Identity Server.
+   - Under **User Management** → **Users** in WSO2 Identity Server, the user has an account with the Entra ID `upn` as the username. If a local account with that username already existed, the user is linked to it instead of a new account being created.
 
 :::note
 Group membership is evaluated at sign-in. After changing a user's group membership, have the user sign out and sign in again.

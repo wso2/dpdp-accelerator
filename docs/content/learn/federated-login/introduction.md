@@ -80,9 +80,9 @@ The DPDP Accelerator preconfigures the permissions (scopes) associated with thes
 
 ## Important considerations
 
-- **Use a stable username claim.** Consent records are stored against the username, and the local account takes its username from the connection's **Subject Attribute**. If that claim is missing from the ID token, WSO2 Identity Server falls back to `sub`. If its value changes, for example after a user principal name is renamed, the user gets a different account. Either way, existing consents no longer appear for the user.
+- **Use a stable username claim.** Consent records are stored against the username, and the local account takes its username from the connection's **Subject Attribute**. If that claim is missing from the ID token, WSO2 Identity Server falls back to `sub`. If its value changes, for example after a user principal name is renamed or an email address is updated, the user gets a different account. Either way, existing consents no longer appear for the user, so keep this value unchanged for users who have consents.
 
-- **JIT provisioning is on.** Each federated user gets a local account at their first sign-in and appears under **User Management → Users**. The user still signs in through the identity provider. With local account linking enabled, a federated user is linked to an existing local account with the same email address.
+- **JIT provisioning is on.** Each federated user gets a local account at their first sign-in and appears under **User Management → Users**. The user still signs in through the identity provider. Local account linking connects a federated user to an existing local account instead of creating a second one: by username for Microsoft Entra ID, through a linking rule on `upn`, and by email address for Asgardeo. Attribute synchronization is set to **Preserve local**, so a linked account keeps the attributes the identity provider doesn't send.
 
 - **Group changes apply at the next sign-in.** After changing a user's groups, have them sign out and sign in again.
 
