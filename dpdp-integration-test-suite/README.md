@@ -126,8 +126,8 @@ cannot disagree.
 ## Continuous integration
 
 `.github/workflows/pr-e2e.yml` runs this suite against a freshly deployed Identity Server, and can
-be dispatched manually from the Actions tab. It runs on every push to a pull request, without
-repository secrets: instead of downloading and updating the Identity Server pack itself, it restores
+be dispatched manually from the Actions tab. It runs on every push to a pull request without
+using repository secrets: instead of downloading and updating the Identity Server pack itself, it restores
 the updated pack that `nightly-e2e.yml` caches. If no pack is cached, the run fails and says so -
 running the nightly workflow on `main` restores one. It performs the same steps as the setup above,
 so a change that breaks local setup breaks CI too.

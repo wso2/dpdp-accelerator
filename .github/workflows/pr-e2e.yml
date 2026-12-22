@@ -14,13 +14,15 @@
 # specific language governing permissions and limitations
 # under the License.
 
-# Runs the E2E suite on every pull request, with no repository secrets.
+# Runs the E2E suite on every pull request, without using repository secrets.
 #
 #   - pull_request: runs the PR's own code with a read-only token, and GitHub withholds secrets
 #     from fork PRs - nearly every PR here. Secrets are only ever needed to obtain the Identity
 #     Server pack (S3 download + U2), so PR runs restore it from the cache nightly-e2e.yml
 #     refreshes instead (cached_pack_only in e2e.yml) and never read a secret - a fork PR and a
-#     same-repository PR take exactly the same path. A PR run never writes that cache.
+#     same-repository PR take exactly the same path. `secrets: inherit` still puts the secrets
+#     in scope for a same-repository PR; its author already has write access. A PR run never
+#     writes that cache.
 #   - workflow_dispatch: manual, so by someone with write access; builds the pack when it has
 #     to, and is the only way to pick `is_source: master` (product-is built from source).
 #

@@ -39,8 +39,9 @@ Output: `dpdp-accelerator/accelerators/dpdp-is/target/wso2-dpdpiam-accelerator-<
 | E2E (Playwright, needs a deployed IS) | `cd dpdp-integration-test-suite && ./run-e2e.sh [tests/03-consents]` |
 
 `.github/workflows/pr-build.yml` builds the Java and frontend modules on every PR to `main` and
-`dev`, and `pr-e2e.yml` runs the E2E suite on every PR too. Both use plain `pull_request`: PR code
-never runs with repository secrets or a write-capable token. GitHub blocks `pull_request_target`
+`dev`, and `pr-e2e.yml` runs the E2E suite on every PR too. Both use plain `pull_request`: a fork
+PR - nearly every PR here - gets a read-only token and no repository secrets, and the PR E2E path
+reads no secret even on a same-repository PR. GitHub blocks `pull_request_target`
 by default in public repositories - don't move E2E back to it, or to a label gate. The secrets are
 only needed to obtain the Identity Server pack, so PR runs (`e2e.yml` with `cached_pack_only`)
 restore the newest cached `is-pack-*` entry instead, and fail with instructions if there is none.

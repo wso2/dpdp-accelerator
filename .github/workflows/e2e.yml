@@ -67,8 +67,9 @@ on:
       cached_pack_only:
         description: >-
           Use only the cached updated IS pack, the newest `is-pack-*` entry, and fail if there
-          is none - never download from S3 or apply U2, so no secret is needed. For PR runs,
-          which get no secrets. Implies `is_source: s3`.
+          is none - never download from S3 or apply U2, so no secret is read. For PR runs:
+          fork PRs get no secrets, and same-repository PRs must not depend on them either.
+          Implies `is_source: s3`.
         required: false
         type: boolean
         default: false
@@ -200,8 +201,9 @@ jobs:
           key: ${{ steps.packkey.outputs.key || 'is-pack-unkeyed' }}
           restore-keys: ${{ inputs.cached_pack_only && 'is-pack-' || '' }}
 
-      # cache-hit is true only for an exact key match, so a prefix restore reports false; the
-      # file itself is what says whether a pack was restored.
+      # cache-hit is true only for an exact key match, so a prefix restore reports false.
+      # cache-matched-key is set only once the restore completed: a failed download or
+      # extraction is just a warning in actions/cache and can leave a partial file behind.
       - name: Check for a restored pack
         id: pack
         if: env.IS_SOURCE == 's3'
@@ -209,11 +211,14 @@ jobs:
           CACHED_PACK_ONLY: ${{ inputs.cached_pack_only }}
           MATCHED_KEY: ${{ steps.is-cache.outputs.cache-matched-key }}
         run: |
-          if [ -f ~/is-pack/updated.tar.zst ]; then
+          if [ -n "${MATCHED_KEY}" ] && [ -f ~/is-pack/updated.tar.zst ]; then
             echo "Restored the updated IS pack from ${MATCHED_KEY}"
             echo "cached=true" >> "$GITHUB_OUTPUT"
-          elif [ "${CACHED_PACK_ONLY}" = "true" ]; then
-            echo "::error::No cached Identity Server pack to test against. PR runs have no" \
+            exit 0
+          fi
+          rm -f ~/is-pack/updated.tar.zst
+          if [ "${CACHED_PACK_ONLY}" = "true" ]; then
+            echo "::error::No cached Identity Server pack to test against. PR runs do not use" \
                  "secrets, so they cannot build one. A maintainer runs '[Nightly] Test every E2E" \
                  "project' on main with 'Use the cached IS pack' unticked; once its 'Refresh the" \
                  "IS pack' job passes, re-run this job."
