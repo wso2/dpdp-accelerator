@@ -56,9 +56,10 @@ Use this table to map the languages.
 | `ur` | Urdu | اردو |
 
 These are plain JSON files served directly by the Identity Server — editing
-one in place takes effect immediately, with no server restart. If a browser
-already has the page open, or has cached the file, ask the reader to do a hard
-refresh so it picks up the change.
+one in place takes effect immediately, with no server restart. The portal
+checks for a newer copy every time it loads, so a reader sees the change on
+their next visit; a reader who already has the portal open needs to reload the
+page.
 
 :::warning Keep a copy of your edits
 Running `merge.sh` again, for example to upgrade or reinstall the accelerator,

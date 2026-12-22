@@ -114,6 +114,9 @@ async function readDeploymentConfig(): Promise<DeploymentConfig> {
   }
   try {
     const response = await fetch(`${runtimeBasePath()}/deployment.config.json`, {
+      // Operators edit this file on the server when they change the client ID;
+      // revalidate so a browser never signs in with a stale cached copy.
+      cache: 'no-cache',
       credentials: 'same-origin',
       headers: { Accept: 'application/json' },
     })
