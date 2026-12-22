@@ -17,7 +17,14 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { pageCountFromCursor, pageCountFromOverfetch } from '../utils/cursorPagination'
+import {
+  pageCountFromCursor,
+  pageCountFromOverfetch,
+  popPageCursor,
+  pushPageCursor,
+  readCursorHistory,
+  writeCursorHistory,
+} from '../utils/cursorPagination'
 
 const NEXT_LINK = [{ rel: 'next', href: 'https://x?after=Mg==' }]
 
@@ -44,5 +51,27 @@ describe('pageCountFromOverfetch', () => {
 
   it('is a floor at the limit when more than limit items came back', () => {
     expect(pageCountFromOverfetch(101, 100)).toEqual({ count: 100, isAtLeast: true })
+  })
+})
+
+describe('cursor history', () => {
+  it('reads and writes a comma-joined list of base64 cursors', () => {
+    expect(readCursorHistory('Mg==,NA==')).toEqual(['Mg==', 'NA=='])
+    expect(readCursorHistory(null)).toEqual([])
+    expect(readCursorHistory('')).toEqual([])
+    expect(writeCursorHistory(['Mg==', 'NA=='])).toBe('Mg==,NA==')
+    expect(writeCursorHistory([])).toBeUndefined()
+  })
+
+  it('pushes the cursor of the page being left behind', () => {
+    expect(pushPageCursor([], undefined)).toEqual([])
+    expect(pushPageCursor([], 'Mg==')).toEqual(['Mg=='])
+    expect(pushPageCursor(['Mg=='], 'NA==')).toEqual(['Mg==', 'NA=='])
+  })
+
+  it('pops back to the page before the current one', () => {
+    expect(popPageCursor(['Mg==', 'NA=='])).toEqual({ after: 'NA==', history: ['Mg=='] })
+    expect(popPageCursor(['Mg=='])).toEqual({ after: 'Mg==', history: [] })
+    expect(popPageCursor([])).toEqual({ after: undefined, history: [] })
   })
 })

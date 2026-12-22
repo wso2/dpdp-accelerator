@@ -24,7 +24,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import AdminConsentRegistryPage from '../features/admin-consents/AdminConsentRegistryPage'
 import i18n from '../i18n/i18n'
-import type { AdminConsentListQueryParams } from '../types/consent'
+import type { CursorLink } from '../types/catalog'
+import type { AdminConsentListQueryParams, AdminConsentListResponse } from '../types/consent'
 import type { ScopeRequirement } from '../utils/scopes'
 import { REQUIRED_SCOPES } from '../utils/scopes'
 import TestAuthorizationProvider from './TestAuthorizationProvider'
@@ -79,6 +80,10 @@ function renderAdminPage(
 /** The list parameters the page asked the consent management API for. */
 function listParams(index = 0): AdminConsentListQueryParams {
   return adminConsentsApi.fetchAdminConsents.mock.calls[index]?.[0] as AdminConsentListQueryParams
+}
+
+function lastListParams(): AdminConsentListQueryParams {
+  return listParams(adminConsentsApi.fetchAdminConsents.mock.calls.length - 1)
 }
 
 describe('AdminConsentRegistryPage', () => {
@@ -177,6 +182,68 @@ describe('AdminConsentRegistryPage', () => {
       )
       expect(cursors).toContain('Mg==')
     })
+  })
+
+  it('steps back one page at a time from the last page', async () => {
+    const page = (subject: string, links: CursorLink[]): AdminConsentListResponse => ({
+      totalResults: 10,
+      links,
+      Consents: [
+        {
+          id: `consent-${subject}`,
+          subjectId: subject,
+          serviceId: 'dpdp-portal',
+          state: 'ACTIVE',
+          timestamp: 1785833928316,
+        },
+      ],
+    })
+    const link = (rel: 'next' | 'previous', cursor: string): CursorLink => ({
+      rel,
+      href: `https://localhost:9443/api/identity/consent-mgt/v2.0/consents?limit=10&${
+        rel === 'next' ? 'after' : 'before'
+      }=${cursor}`,
+    })
+
+    adminConsentsApi.fetchAdminConsents.mockImplementation(
+      async (params: AdminConsentListQueryParams): Promise<AdminConsentListResponse> => {
+        if (params.after === 'c1') {
+          return page('page-2', [link('next', 'c2'), link('previous', 'b2')])
+        }
+
+        if (params.after === 'c2') {
+          return page('page-3', [link('previous', 'b3')])
+        }
+
+        return page('page-1', [link('next', 'c1')])
+      },
+    )
+
+    renderAdminPage()
+
+    const nextButton = await screen.findByRole('button', { name: 'Next' })
+    await waitFor(() => expect(nextButton).toBeEnabled())
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled()
+
+    fireEvent.click(nextButton)
+    expect(await screen.findByText('page-2')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await screen.findByText('page-3')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Previous' }))
+
+    // One page back, not two: the page replays the cursor it walked forward with instead of the
+    // server's `before` cursor, which pages back to the start of the window.
+    expect(await screen.findByText('page-2')).toBeInTheDocument()
+    expect(lastListParams().after).toBe('c1')
+    expect(lastListParams().before).toBeUndefined()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Previous' }))
+
+    expect(await screen.findByText('page-1')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled()
   })
 
   it('uses the consent details endpoint for a Consent ID search', async () => {
