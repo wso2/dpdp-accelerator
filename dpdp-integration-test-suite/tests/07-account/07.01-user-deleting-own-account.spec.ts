@@ -43,6 +43,8 @@ import {
 const PORTAL_USER_ROLE = 'dpdp-consent-user'
 
 test.describe('Self-service account deletion (UI)', () => {
+  test.skip(true, 'The consent portal no longer offers self-service account deletion')
+
   let throwaway: ThrowawayUser | undefined
   let session: ThrowawaySession | undefined
 

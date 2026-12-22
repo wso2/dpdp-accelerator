@@ -84,8 +84,8 @@ For a first local verification, follow the
 ## Granting administration access
 
 Every authenticated user can see and manage their own consents without a
-portal role. Assign `dpdp-consent-user` for personal history, complaint
-self-service, and account deletion; `dpdp-consent-admin` for full portal
+portal role. Assign `dpdp-consent-user` for personal history and complaint
+self-service; `dpdp-consent-admin` for full portal
 administration; or `dpdp-consent-dpo` for organization-wide complaint handling
 without full administration. See the
 [`Role Management Guide`](../../../docs/content/role-guide.md).
