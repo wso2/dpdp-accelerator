@@ -64,13 +64,14 @@ path. `e2e.yml` still accepts `is_source: master`, which `weekly-e2e-is-master.y
 schedule so upstream breakage surfaces before the next IS upgrade rather than during it. The
 updated pack is cached, and **only `workflow_dispatch` / `schedule` / `push` runs may write that
 cache** — never the PR path, or a PR could poison the pack for every later run, including the
-release gate. Keep the restore read-only. Any PR, a fork's included, can read that cache. Cache entries are immutable, so
-`nightly-e2e.yml` refreshes it: unless a manual run ticks `use_cached_is_pack`, it deletes the
-default branch's `is-pack-*` entry, rebuilds the pack at the latest U2 level once
-(`e2e.yml` with `pack_only`), saves it, and runs every database leg on that same pack.
-`release-builder.yml` does the same whenever its E2E gate runs from the default branch; from any
-other branch each database leg applies the latest U2 itself. Either way a release is gated on the
-latest U2 level, never on whatever the cache holds.
+release gate. Keep the restore read-only. Any PR, a fork's included, can read that cache. `nightly-e2e.yml` refreshes it: unless a manual run ticks `use_cached_is_pack`, it rebuilds the
+pack at the latest U2 level once (`e2e.yml` with `pack_only`), saves it under a key ending in its
+own run ID, then deletes the default branch's older `is-pack-*` entries, and runs every database
+leg on that same pack (`pack_from_this_run`). Cache entries are immutable, so the new key is what
+lets it save before it deletes - deleting first left PRs with no pack for the length of the
+refresh. `release-builder.yml` does the same whenever its E2E gate runs from the default branch;
+from any other branch each database leg applies the latest U2 itself. Either way a release is
+gated on the latest U2 level, never on whatever the cache holds.
 
 Role *membership* is the one thing the accelerator never provisions, so both CI and a fresh local
 install get their accounts from `dpdp-integration-test-suite/scripts/provision-test-users.sh`

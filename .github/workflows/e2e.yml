@@ -57,13 +57,22 @@ on:
         default: ''
       use_cached_is_pack:
         description: >-
-          Restore the updated IS pack from the cache. False builds a fresh one - download from
-          S3 and apply U2 - even when an entry exists; a dispatch or scheduled run then saves
-          it, which only succeeds once the caller has deleted the old entry (entries are
-          immutable).
+          Restore the updated IS pack from the cache - the newest entry for the current
+          IS_PACK_S3_URI, unless pack_from_this_run narrows it. False builds a fresh one -
+          download from S3 and apply U2 - and a dispatch or scheduled run then saves it under a
+          key of its own, which the caller prunes the older entries for.
         required: false
         type: boolean
         default: true
+      pack_from_this_run:
+        description: >-
+          With use_cached_is_pack: restore only the pack this workflow run saved (its
+          refresh-pack job), and build a fresh one on a miss rather than fall back to an older
+          entry. For callers that must test the latest U2 level - the nightly and the release
+          gate.
+        required: false
+        type: boolean
+        default: false
       cached_pack_only:
         description: >-
           Use only the cached updated IS pack, the newest `is-pack-*` entry, and fail if there
@@ -168,9 +177,14 @@ jobs:
       # --- Obtaining the IS pack: two mutually exclusive paths ------------------
 
       # The URI is a secret so the pack can be repointed without a code change, which also
-      # keeps it out of the key - hence a digest. Repointing invalidates the cache.
-      # Nothing else is in the key, and entries are LRU-evicted and expire after 7 days, so
-      # this cannot pin an update level. Force a refresh with `gh cache delete <key>`.
+      # keeps it out of the key - hence a digest. Repointing invalidates exact-key and
+      # digest-prefix restores; a cached_pack_only run matches any is-pack-* entry, so it keeps
+      # restoring the old URI's pack until the next refresh prunes it.
+      #
+      # The run ID makes every save a new entry - entries are immutable - so a refresh saves
+      # before the caller prunes the older ones, and there is always a pack for PR runs to
+      # restore. It does not pin an update level: entries are LRU-evicted and expire after 7
+      # days unread. Force a refresh by running nightly-e2e.yml.
       - name: Derive the pack cache key
         id: packkey
         if: env.IS_SOURCE == 's3' && !inputs.cached_pack_only
@@ -183,15 +197,19 @@ jobs:
             exit 1
           fi
           digest=$(printf '%s' "${IS_PACK_S3_URI}" | sha256sum | cut -c1-12)
-          echo "key=is-pack-${digest}" >> "$GITHUB_OUTPUT"
+          echo "prefix=is-pack-${digest}-" >> "$GITHUB_OUTPUT"
+          echo "key=is-pack-${digest}-${GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
 
       # Holds the pack with U2 already applied, so a hit skips download, unzip and update.
       # Read-only: this job runs PR code, and a job that can write the cache can poison the
       # pack for every later run, the release gate included. Only the save step below writes.
       #
-      # A cached_pack_only run cannot derive the key - it is a digest of a secret - so it
-      # matches on the prefix instead, which restores the newest entry visible to this ref:
-      # for a PR, the one nightly-e2e.yml saved on the base or default branch.
+      # The exact key only exists when this run's own refresh saved it. Otherwise the newest
+      # entry for the same URI (the digest prefix) is restored - except for pack_from_this_run,
+      # which builds a fresh pack instead. A cached_pack_only run cannot derive either - the
+      # digest is of a secret - so it matches any is-pack-* entry, which restores the newest
+      # visible to this ref: for a PR, the one nightly-e2e.yml saved on the base or default
+      # branch.
       - name: Restore the updated IS pack
         id: is-cache
         if: env.IS_SOURCE == 's3' && (inputs.use_cached_is_pack || inputs.cached_pack_only)
@@ -199,7 +217,9 @@ jobs:
         with:
           path: ~/is-pack/updated.tar.zst
           key: ${{ steps.packkey.outputs.key || 'is-pack-unkeyed' }}
-          restore-keys: ${{ inputs.cached_pack_only && 'is-pack-' || '' }}
+          restore-keys: >-
+            ${{ inputs.cached_pack_only && 'is-pack-'
+                || (!inputs.pack_from_this_run && steps.packkey.outputs.prefix || '') }}
 
       # cache-hit is true only for an exact key match, so a prefix restore reports false.
       # cache-matched-key is set only once the restore completed: a failed download or
