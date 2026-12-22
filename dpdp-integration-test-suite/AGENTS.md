@@ -50,7 +50,7 @@ Import `test` and `expect` **from `../../fixtures/auth.fixtures`**, never from `
 directly — the fixtures are only available on the extended `test`. Specs needing a throwaway tenant
 import from `../../fixtures/tenant.fixtures` instead, which itself extends `auth.fixtures`'s `test`
 (so `consentAdminConsentApi` etc. are still available there too). `tests/05-multi-tenancy/` and
-three files in `tests/09-event-notifications/` do this today.
+three files in `tests/08-event-notifications/` do this today.
 
 ## Numbering and layout
 
@@ -65,7 +65,7 @@ reference to anything external.
 | **R4 · Test** | `test('<NN>.<MM>.<KK> - <observable behaviour>')`. `KK` sequential from `01`, **flat across any nesting**, in declaration order. |
 | **R5 · Sequential** | Every level is dense — no gaps. A deletion renumbers the survivors after it, **and their cross-references**. |
 | **R6 · API-only files** | A filename ending `-api.spec.ts` means the file **drives no browser at all**. A test that needs a browser for setup is not an `-api` file even if it asserts only on API responses (`03.09` is exactly this case). |
-| **R7 · Cross-cutting** | `04-authorization` and `05-multi-tenancy` hold only tests of a *global mechanism* or tests spanning features. A single feature's own guard lives in that feature's area as `<NN>.<MM>-<feature>-authorization.spec.ts` (see `08.08`, `09.05`). |
+| **R7 · Cross-cutting** | `04-authorization` and `05-multi-tenancy` hold only tests of a *global mechanism* or tests spanning features. A single feature's own guard lives in that feature's area as `<NN>.<MM>-<feature>-authorization.spec.ts` (see `07.08`, `08.05`). |
 | **R8 · Area exclusivity** | Every filename and every test ID under `tests/<NN>-*/` begins with `<NN>`. No exceptions. |
 
 `npm run verify:ids` enforces all of the above, plus that every ID mentioned in a comment resolves
@@ -75,16 +75,16 @@ to a real test and every referenced path exists.
 files, with `KK` continuing across a nested describe boundary rather than restarting:
 
 ```
-09.01-admin-managing-topics.spec.ts            UI
+08.01-admin-managing-topics.spec.ts            UI
   Admin managing Topics
     Registering
-      09.01.01 … 09.01.04
+      08.01.01 … 08.01.04
     Deregistering
-      09.01.05                                 ← continues the sequence across the group
+      08.01.05                                 ← continues the sequence across the group
 
-09.06-topic-lifecycle-api.spec.ts              API — no browser anywhere in the file
+08.06-topic-lifecycle-api.spec.ts              API — no browser anywhere in the file
   Topic lifecycle rules
-      09.06.01 … 09.06.03
+      08.06.01 … 08.06.03
 ```
 
 The describe chain is already printed in Playwright's report line, so the group does not need to
@@ -155,7 +155,7 @@ nothing else writes to**. The `throwawayAccounts` fixture's `create(prefix)` mak
 `dpdp-consent-user` account, signs it in, and hands back its `session` plus self-service
 `consentApi`/`complaintApi` clients; the fixture deletes it when the test ends. Call it inside the
 test (never `beforeAll`), so a retry gets a fresh account too. Anything else - a cached persona,
-the tenant as a whole - still gets presence/absence assertions only. `tests/10-dashboard/` is
+the tenant as a whole - still gets presence/absence assertions only. `tests/09-dashboard/` is
 built on this.
 
 ### API access
@@ -191,7 +191,7 @@ driving the real Console UI in a browser, the same way an actual admin would. Th
 call: a fresh domain every run means nothing to collide with, and there's no real tenant delete on
 this product without enabling a `carbon.xml` flag this accelerator doesn't set. `tenantB` gives a
 second, independent tenant for isolation tests - currently only
-`tests/09-event-notifications/09.11-tenant-isolation-api.spec.ts` needs two live at once.
+`tests/08-event-notifications/08.11-tenant-isolation-api.spec.ts` needs two live at once.
 `tests/06-multi-tenancy` reuses this run's own per-run tenant and the super tenant instead of
 creating its own - see that file's own docblock.
 
@@ -281,7 +281,7 @@ Then confirm which key the component actually renders. Traps that have already c
   key name suggests. `sidebar.complaints` is *also* "Complaints": the category heading above
   "My Complaints". So an exact-text "Complaints" match can be either the heading or the officer's item.
 - In the event-notification sidebar the category heading is `sidebar.eventNotifications`
-  ("Event Notifications"); "Events" is only the nav *item*, targeted by its button role in `09.05`.
+  ("Event Notifications"); "Events" is only the nav *item*, targeted by its button role in `08.05`.
 
 Also note the elements and purposes lists have **different** search placeholders ("Search by element
 name" / "Search by purpose name"), so no shared "Search by name" locator can match either.
@@ -319,13 +319,13 @@ the page object, don't assume.
 
 ## Event-notification API versions (`v1` and `v1.1`)
 
-- **Selecting the API version:** Event-notification API specs choose the target version with `test.use({ eventApiVersion })` (or `api.withVersion(version)` when constructing a tenant client). Functional API specs (`09.06`–`09.11`) run against both `v1` and `v1.1`, whereas load and concurrency stress specs such as `09.12-deadlock-repro.spec.ts` run once so they do not double database lock contention on the shared org.
+- **Selecting the API version:** Event-notification API specs choose the target version with `test.use({ eventApiVersion })` (or `api.withVersion(version)` when constructing a tenant client). Functional API specs (`08.06`–`08.11`) run against both `v1` and `v1.1`, whereas load and concurrency stress specs such as `08.12-deadlock-repro.spec.ts` run once so they do not double database lock contention on the shared org.
 - **Delivery routes in `v1.1`:** Call `getDelivery`, `getDeliveryHistory`, and `retryDelivery` with a real `deliveryId` (looked up via `findDeliveryForEvent` in `utils/eventNotificationSetup.ts`). Do not use the `v1`-only subscription-scoped methods (`getSubscriptionEventHistory`, `retrySubscriptionDelivery`) under `v1.1` — the client throws if called on `v1.1`.
 - **Omitting `group-id`:** To test publishing without `group-id` (or in `v1.1` where `group-id` is resolved from `orgId`), leave the header out entirely by passing `undefined` (or `subscription.groupId`, which is `undefined` on `v1.1`); do not send an empty string header (`group-id: ""`).
 
 ## Webhook-dependent tests
 
-`09.10-webhook-delivery-api.spec.ts` needs a receiver the WSO2 IS process can actually reach
+`08.10-webhook-delivery-api.spec.ts` needs a receiver the WSO2 IS process can actually reach
 (`webhookTestsEnabled()`), and `EventNotificationUrlValidator` rejects loopback unconditionally, so
 `localhost`/`127.0.0.1` never works.
 
@@ -339,15 +339,15 @@ runs `scripts/enable-webhook-callbacks.sh` to apply the same `deployment.toml` c
 `configure.sh` and before the server starts. Applies to every E2E workflow since they all call this
 one reusable job.
 
-**Retry-timing tests** (`09.10.01`/`09.10.02`) additionally need `base_backoff_seconds`/
+**Retry-timing tests** (`08.10.01`/`08.10.02`) additionally need `base_backoff_seconds`/
 `max_retries` shortened on the deployment - the real defaults make them take up to ~90s/~11min.
 Set `webhook.baseBackoffSecondsOverride`/`maxRetriesOverride` in suite config to whatever the
 deployment was actually set to; the tests compute their own timeout budgets from these rather than
 assuming a value, so they can't silently drift out of sync with the server. CI does this
 automatically too (same script, same values, passed to both sides).
 
-Two cases were removed rather than implemented as permanent skips - `09.08`'s fan-out persistence
-rollback and `09.10`'s stuck-in-flight reclamation, both genuinely unreproducible black-box and
+Two cases were removed rather than implemented as permanent skips - `08.08`'s fan-out persistence
+rollback and `08.10`'s stuck-in-flight reclamation, both genuinely unreproducible black-box and
 already covered one layer down by Java unit tests (`EventPublishTransactionAtomicityTest`/
 `DatabaseUtilsTest`; `DeliveryRecoveryServiceTest`/`WebhookDeliveryWorkerStuckRecoveryTest`). Do
 **not** try shortening `stuck_inflight_threshold_seconds` below the webhook delivery call's fixed

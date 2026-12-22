@@ -128,7 +128,6 @@ public class DPDPIdentityExtensionTenantMgtListener implements TenantMgtListener
 
             DPDPApiResourceProvisioningUtil.registerEventNotificationAPIs(tenantDomain);
             DPDPApiResourceProvisioningUtil.registerConsentHistoryApi(tenantDomain);
-            DPDPApiResourceProvisioningUtil.registerAccountSelfServiceApi(tenantDomain);
             DPDPApiResourceProvisioningUtil.registerComplaintManagementApi(tenantDomain);
             EmailTemplateProvisioningUtil.provisionTemplates(tenantDomain);
 
@@ -144,12 +143,9 @@ public class DPDPIdentityExtensionTenantMgtListener implements TenantMgtListener
             List<String> adminScopes = new ArrayList<>(consentMgtScopes);
             adminScopes.addAll(consentHistoryScopes);
             adminScopes.addAll(eventNotificationScopes);
-            // Self-delete goes to the user role only - an admin token must never carry it.
             List<String> userScopes = new ArrayList<>(
                     Arrays.asList(DPDPApiResourceProvisioningUtil.STATUS_HISTORY_VIEW_SELF,
                             DPDPApiResourceProvisioningUtil.HISTORY_VIEW_SELF));
-            userScopes.addAll(DPDPApiResourceProvisioningUtil
-                    .authorizeAccountSelfServiceApi(applicationId, tenantDomain));
             // Org-wide complaint handling belongs to the DPO alone - the admin role gets no
             // complaint scopes, so complaint oversight stays separate from portal administration.
             List<String> dpoScopes = Arrays.asList(DPDPApiResourceProvisioningUtil.COMPLAINTS_READ_ANY,

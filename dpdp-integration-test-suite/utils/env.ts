@@ -68,7 +68,7 @@ export const env = {
 
   // Holds only the complaints:read:any/write:any scopes - see
   // DPDPConsentPortalRoleProvisioningUtil.DPO_ROLE, the only role that does. The complaint
-  // officer in every 08-complaints test.
+  // officer in every 07-complaints test.
   dpo: persona('dpo'),
 
   // A second, distinct real user account - required, same as `user` above, so
@@ -130,16 +130,6 @@ export function tenantConsoleUrl(tenantDomain: string): string {
 
 export function tenantPortalUrl(tenantDomain: string): string {
   return `${env.identityServerBaseUrl}/t/${tenantDomain}/consent-portal`
-}
-
-/**
- * Classic (non-org) SCIM2 user management, used for the throwaway account the deletion test
- * creates - specifically for the request that must land on the same SCIM surface the portal's own
- * self-delete uses (`/scim2/Me`), not the org-admin surface utils/scimProvisioning.ts's
- * secondaryTenantScimSurface manages tenant personas through. See utils/throwawayUser.ts.
- */
-export function scim2UsersUrl(path: string, tenantDomain?: string): string {
-  return `${env.identityServerBaseUrl}${tenantSegment(tenantDomain)}/scim2/Users${path}`
 }
 
 // The accelerator's own complaint-server webapp (org.wso2.dpdp.accelerator.complaint.mgt.endpoint,

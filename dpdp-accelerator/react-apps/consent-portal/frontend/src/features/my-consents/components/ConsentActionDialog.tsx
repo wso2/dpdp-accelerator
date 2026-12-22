@@ -33,8 +33,6 @@ import { useTranslation } from 'react-i18next'
 export interface ConsentActionDialogProps {
   open: boolean
   consentId?: string
-  /** Caption before the identifier; defaults to the consent ID label. */
-  idLabel?: string
   /** Whether to render the identifier caption line; defaults to true when consentId is present. */
   showId?: boolean
   title: string
@@ -58,7 +56,6 @@ export interface ConsentActionDialogProps {
 function ConsentActionDialog({
   open,
   consentId,
-  idLabel,
   showId = true,
   title,
   message,
@@ -113,7 +110,7 @@ function ConsentActionDialog({
             </Typography>
             {showId && consentId ? (
               <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 300 }}>
-                {idLabel ?? t('consentRegistry.modals.consentId')}: {consentId}
+                {t('consentRegistry.modals.consentId')}: {consentId}
               </Typography>
             ) : null}
           </Stack>
@@ -189,7 +186,6 @@ ConsentActionDialog.defaultProps = {
   consentId: undefined,
   error: undefined,
   icon: undefined,
-  idLabel: undefined,
   showId: true,
 }
 
