@@ -19,9 +19,9 @@
 /**
  * Enforces the numbering and layout rules in AGENTS.md ("Numbering and layout").
  *
- * Deliberately NOT a Playwright test: the e2e suite only runs behind the Action/trigger-e2e
- * label and needs a live Identity Server, so a guard living there would let drift land on every
- * unlabelled PR. This runs in pr-build.yml on every PR instead, and needs nothing but the files.
+ * Deliberately NOT a Playwright test: the e2e suite needs a live Identity Server and a cached
+ * pack, so a guard living there would be slow and would not run when no pack is cached. This
+ * runs in pr-build.yml on every PR instead, and needs nothing but the files.
  *
  * Plain Node with no dependencies, for the same reason.
  */

@@ -126,10 +126,11 @@ cannot disagree.
 ## Continuous integration
 
 `.github/workflows/pr-e2e.yml` runs this suite against a freshly deployed Identity Server, and can
-be dispatched manually from the Actions tab. On a pull request it is not automatic: a maintainer
-applies the `Action/trigger-e2e` label after reviewing the diff, and the label is stripped again on
-every new push. It performs the same steps as the setup above, so a change that breaks local setup
-breaks CI too.
+be dispatched manually from the Actions tab. It runs on every push to a pull request, without
+repository secrets: instead of downloading and updating the Identity Server pack itself, it restores
+the updated pack that `nightly-e2e.yml` caches. If no pack is cached, the run fails and says so -
+running the nightly workflow on `main` restores one. It performs the same steps as the setup above,
+so a change that breaks local setup breaks CI too.
 
 PR runs exercise only the `multi-tenant` project - `super-tenant` differs mainly in the frontend's
 unqualified-root routing (`basePath.ts`) and skipping tenant creation, not in re-testing already

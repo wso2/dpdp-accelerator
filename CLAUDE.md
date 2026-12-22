@@ -38,12 +38,12 @@ Output: `dpdp-accelerator/accelerators/dpdp-is/target/wso2-dpdpiam-accelerator-<
 | Frontend lint / format | `npm run lint` / `npm run format:check` |
 | E2E (Playwright, needs a deployed IS) | `cd dpdp-integration-test-suite && ./run-e2e.sh [tests/03-consents]` |
 
-CI splits into four workflows. `.github/workflows/pr-build.yml` builds the Java and frontend
-modules on every PR to `main` and `dev`. The E2E suite is not automatic: `pr-e2e.yml` deploys an
-Identity Server from scratch and runs Playwright against it only once a maintainer applies the
-`Action/trigger-e2e` label, because the job runs PR code with write permissions and repository
-secrets in scope. `pr-e2e-gate.yml` strips that label on every new push and publishes the
-`E2E (label-gated)` commit status, so the label can never carry over to unreviewed code.
+`.github/workflows/pr-build.yml` builds the Java and frontend modules on every PR to `main` and
+`dev`, and `pr-e2e.yml` runs the E2E suite on every PR too. Both use plain `pull_request`: PR code
+never runs with repository secrets or a write-capable token. GitHub blocks `pull_request_target`
+by default in public repositories - don't move E2E back to it, or to a label gate. The secrets are
+only needed to obtain the Identity Server pack, so PR runs (`e2e.yml` with `cached_pack_only`)
+restore the newest cached `is-pack-*` entry instead, and fail with instructions if there is none.
 
 `pr-e2e.yml` runs only the `multi-tenant` Playwright project - `super-tenant`'s own coverage
 (unqualified-root routing, the tenant-provisioning-skip path) isn't exercised on every PR. Instead
@@ -62,8 +62,8 @@ updates applied. The published GitHub release zip is *not* U2-updatable — don'
 path. `e2e.yml` still accepts `is_source: master`, which `weekly-e2e-is-master.yml` runs on a
 schedule so upstream breakage surfaces before the next IS upgrade rather than during it. The
 updated pack is cached, and **only `workflow_dispatch` / `schedule` / `push` runs may write that
-cache** — never the labelled-PR path, or a PR could poison the pack for every later run,
-including the release gate. Keep the restore read-only. Cache entries are immutable, so
+cache** — never the PR path, or a PR could poison the pack for every later run, including the
+release gate. Keep the restore read-only. Any PR, a fork's included, can read that cache. Cache entries are immutable, so
 `nightly-e2e.yml` refreshes it: unless a manual run ticks `use_cached_is_pack`, it deletes the
 default branch's `is-pack-*` entry, rebuilds the pack at the latest U2 level once
 (`e2e.yml` with `pack_only`), saves it, and runs every database leg on that same pack.

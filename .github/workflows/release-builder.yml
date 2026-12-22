@@ -213,8 +213,8 @@ jobs:
 
   # Gates the release on the same suite that gates a PR - see e2e.yml - but on every database
   # type and, with no `projects` override, every Playwright project (`multi-tenant` and
-  # `super-tenant`). Named distinctly from the PR workflows' "E2E (label-gated)" commit status
-  # so that selecting required checks by name cannot confuse the two.
+  # `super-tenant`). Named distinctly from pr-e2e.yml's "E2E" check so that selecting
+  # required checks by name cannot confuse the two.
   e2e:
     needs: [prepare, drop-pack-cache, refresh-pack]
     # Runs after a refresh, and also when both refresh jobs were skipped because the release

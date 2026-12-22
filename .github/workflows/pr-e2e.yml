@@ -14,29 +14,25 @@
 # specific language governing permissions and limitations
 # under the License.
 
-# The secret-bearing E2E path. Triggers:
+# Runs the E2E suite on every pull request, with no repository secrets.
 #
-#   - pull_request_target [labeled]: runs only once a maintainer applies
-#     Action/trigger-e2e, having reviewed the diff. pull_request_target runs with
-#     the base repository's write-capable GITHUB_TOKEN and its cache scope, so
-#     executing PR code under it is the classic "pwn request" exposure - the review
-#     is what makes that acceptable. pr-e2e-gate.yml strips the label on every
-#     subsequent push, so an approval cannot carry over to code nobody looked at.
-#     The S3 and U2 secrets are passed on this path, on that same review basis.
-#   - workflow_dispatch: manual and already authenticated, so no label needed.
-#     It is also the only way to pick `is_source: master`, which builds product-is
-#     from source instead of testing against the 7.3.0 pack the default uses.
+#   - pull_request: runs the PR's own code with a read-only token, and GitHub withholds secrets
+#     from fork PRs - nearly every PR here. Secrets are only ever needed to obtain the Identity
+#     Server pack (S3 download + U2), so PR runs restore it from the cache nightly-e2e.yml
+#     refreshes instead (cached_pack_only in e2e.yml) and never read a secret - a fork PR and a
+#     same-repository PR take exactly the same path. A PR run never writes that cache.
+#   - workflow_dispatch: manual, so by someone with write access; builds the pack when it has
+#     to, and is the only way to pick `is_source: master` (product-is built from source).
 #
-# E2E checks out refs/pull/N/merge - the PR merged onto the current base - not
-# the branch tip, so it tests what merging would actually produce rather than
-# code that may be green only in isolation. e2e.yml additionally verifies that
-# merge ref still carries the head commit the label authorised.
+# GitHub blocks pull_request_target by default in public repositories, and it would hand PR
+# code a write-capable token plus the secrets - do not move this back to it.
+#
+# `pull_request` checks out refs/pull/N/merge, the PR merged onto the current base.
 name: PR E2E
 
 on:
-  pull_request_target:
+  pull_request:
     branches: [main, dev]
-    types: [labeled]
   workflow_dispatch:
     inputs:
       is_source:
@@ -45,80 +41,24 @@ on:
         options: [s3, master]
         default: s3
 
-# A genuine E2E run shares pr-e2e-gate.yml's group, so a new push cancels a run
-# against the commit it supersedes.
-#
-# A run created by some *other* label must not join that group. Concurrency is a
-# run-level property, evaluated before any job's `if:`, so a run that is going to
-# skip both its jobs would still cancel a legitimate E2E already in flight -
-# labelling a PR `documentation` mid-run would kill its E2E and leave the gate
-# status pending for good. Those runs therefore get a throwaway group of their own,
-# keyed on run_id so they neither cancel nor queue behind anything.
+# A new push cancels the run against the commit it superseded.
 concurrency:
-  group: >-
-    ${{ (github.event_name == 'workflow_dispatch' || github.event.label.name == 'Action/trigger-e2e')
-        && format('pr-e2e-{0}', github.event.pull_request.number || github.ref)
-        || format('pr-e2e-ignored-label-{0}', github.run_id) }}
+  group: pr-e2e-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
+  # One job for both triggers: a second, dispatch-only job would show up as a skipped check on
+  # every PR.
   e2e:
-    # Guard on the label's name: applying any other label fires `labeled` too.
-    if: >
-      github.event_name == 'workflow_dispatch' ||
-      github.event.label.name == 'Action/trigger-e2e'
+    name: E2E
     uses: ./.github/workflows/e2e.yml
     with:
-      ref: ${{ github.event_name == 'pull_request_target' && format('refs/pull/{0}/merge', github.event.pull_request.number) || '' }}
-      expected_head_sha: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || '' }}
+      cached_pack_only: ${{ github.event_name == 'pull_request' }}
       is_source: ${{ github.event_name == 'workflow_dispatch' && inputs.is_source || 's3' }}
-      allow_unsafe_pr_checkout: ${{ github.event_name == 'pull_request_target' }}
       # super-tenant's own coverage (unqualified-root routing, tenant-provisioning skip) runs
       # nightly instead - see nightly-e2e.yml and the projects input's description in e2e.yml.
       projects: multi-tenant
     secrets: inherit
-
-  # Flips the "E2E (label-gated)" status pr-e2e-gate.yml set to pending, on the head SHA the
-  # label event carried.
-  #
-  # Cancelled runs are skipped: a cancellation means a newer push has already
-  # re-pended the gate on its own head commit, so writing to the superseded SHA
-  # would just be noise. That does not cover every stale write - if e2e.yml's
-  # merge-ref guard fails because the PR moved, the result is `failure`, not
-  # `cancelled`, and a failure lands on the by-then-superseded commit. Harmless,
-  # since the gate run for the new head publishes its own pending status.
-  report:
-    name: Report E2E result
-    needs: e2e
-    if: >
-      always() && github.event_name == 'pull_request_target' &&
-      github.event.label.name == 'Action/trigger-e2e' &&
-      needs.e2e.result != 'cancelled'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      statuses: write
-    steps:
-      - name: Set the E2E status
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RESULT: ${{ needs.e2e.result }}
-        run: |
-          # Every description has to be actionable on its own: the label is stripped on
-          # each push, so "failed" and "not run yet" both need the reader to know that
-          # re-applying it is what re-runs E2E. GitHub truncates these at 140 chars.
-          if [ "$RESULT" = "success" ]; then
-            state=success
-            description="E2E passed on this commit"
-          else
-            state=failure
-            description="E2E $RESULT - see Details, then re-apply Action/trigger-e2e to run it again"
-          fi
-          gh api "repos/${{ github.repository }}/statuses/${{ github.event.pull_request.head.sha }}" \
-            -f state="$state" \
-            -f context="E2E (label-gated)" \
-            -f description="$description" \
-            -f target_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

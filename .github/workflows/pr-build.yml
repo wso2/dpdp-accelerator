@@ -15,12 +15,8 @@
 # under the License.
 
 # Build-and-unit-test gate for every PR. Runs under plain `pull_request` only -
-# fork-safe (no secrets, read-only token) and always on. The E2E side lives in
-# pr-e2e-gate.yml / pr-e2e.yml under pull_request_target; keeping the two event
-# types in separate files is what stops every push from littering the PR with
-# "skipped" check runs for the other trigger's jobs (the previous single
-# pr-checks.yml carried both triggers and reported all four of its jobs on every
-# one of the three runs a labelled push produced).
+# fork-safe (no secrets, read-only token) and always on. The E2E suite runs
+# separately, from pr-e2e.yml.
 #
 # `pull_request` checks out the merge ref (the PR merged onto the current base)
 # by default, so these jobs test the merge result rather than the branch tip.
@@ -106,9 +102,9 @@ jobs:
       - name: Format check
         run: npm run format:check
 
-  # The E2E suite itself only runs behind the Action/trigger-e2e label (pr-e2e.yml) and needs a
-  # live Identity Server. These two checks need neither, so they gate every PR instead - otherwise
-  # a numbering or typing regression lands unreviewed on any unlabelled push.
+  # The E2E suite itself (pr-e2e.yml) needs a live Identity Server and a cached pack, and takes
+  # tens of minutes. These two checks need neither, so they fail fast on a numbering or typing
+  # regression, and still run when there is no cached pack for E2E to use.
   e2e-suite-quality:
     name: E2E suite quality
     runs-on: ubuntu-latest

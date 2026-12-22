@@ -15,7 +15,7 @@
 # under the License.
 
 # Deploys a fresh Identity Server, applies the accelerator to it and runs the Playwright
-# suite against it. Reusable so `pr-e2e.yml` (label-gated PR runs) and
+# suite against it. Reusable so `pr-e2e.yml` (PR runs), `nightly-e2e.yml` and
 # `release-builder.yml` (release gate) exercise exactly the same path.
 name: E2E integration tests
 
@@ -24,15 +24,6 @@ on:
     inputs:
       ref:
         description: Ref or SHA to check out. Empty means the ref that triggered the caller.
-        required: false
-        type: string
-        default: ''
-      expected_head_sha:
-        description: >-
-          When `ref` is a PR merge ref: the PR head commit the maintainer actually
-          reviewed and labelled. The job fails if the merge ref turns out to carry a
-          different one, i.e. the PR moved after the label was applied. Empty skips
-          the check.
         required: false
         type: string
         default: ''
@@ -53,17 +44,12 @@ on:
         required: false
         type: string
         default: mysql
-      allow_unsafe_pr_checkout:
-        description: Permit checking out fork code. Only ever true for a reviewed, label-gated PR.
-        required: false
-        type: boolean
-        default: false
       projects:
         description: >-
           Space-separated Playwright project names to run (see dpdp-integration-test-suite/
           playwright.config.ts). Empty runs every project, `multi-tenant` and `super-tenant`
           included - what a release gate or scheduled run wants. pr-e2e.yml passes
-          `multi-tenant` alone to keep the label-gated PR path fast; super-tenant's own
+          `multi-tenant` alone to keep the PR path fast; super-tenant's own
           coverage (unqualified-root routing, tenant-provisioning skip) still runs nightly -
           see nightly-e2e.yml.
         required: false
@@ -78,6 +64,14 @@ on:
         required: false
         type: boolean
         default: true
+      cached_pack_only:
+        description: >-
+          Use only the cached updated IS pack, the newest `is-pack-*` entry, and fail if there
+          is none - never download from S3 or apply U2, so no secret is needed. For PR runs,
+          which get no secrets. Implies `is_source: s3`.
+        required: false
+        type: boolean
+        default: false
       pack_only:
         description: >-
           Stop after preparing the IS pack: skip the accelerator build, the install and the
@@ -117,7 +111,7 @@ jobs:
       # installs the admin account under these credentials, not the product's stock admin/admin.
       IS_ADMIN_USERNAME: admin@wso2.com
       IS_ADMIN_PASSWORD: wso2123
-      IS_SOURCE: ${{ inputs.is_source }}
+      IS_SOURCE: ${{ inputs.cached_pack_only && 's3' || inputs.is_source }}
       DB_TYPE: ${{ inputs.db_type }}
       # Every step after the pack block is skipped on a pack-only run.
       PACK_ONLY: ${{ inputs.pack_only }}
@@ -129,58 +123,12 @@ jobs:
       # scripts/enable-fast-consent-expiry.sh and utils/env.ts's consentExpirySchedulerPollTimeoutMs.
       CONSENT_EXPIRY_INTERVAL_SECONDS: '10'
     steps:
-      # pull_request_target checks out the TARGET branch by default, which would
-      # silently test the wrong code. Callers therefore pass an explicit ref:
-      # pr-e2e.yml passes refs/pull/N/merge, so E2E exercises the PR merged onto the
-      # current base rather than the branch tip - a PR can be green in isolation and
-      # still break the base on merge. A plain workflow_dispatch run has no
-      # pull_request context and falls back to whatever ref triggered it
-      # (actions/checkout's own default).
-      #
-      # fetch-depth 2 is what makes the merge ref's parents resolvable for the guard
-      # step below; the default depth-1 clone has no second parent to compare.
-      #
-      # allow-unsafe-pr-checkout is required because that merge ref can contain fork
-      # code - actions/checkout otherwise refuses to fetch it into a
-      # pull_request_target run (the "pwn request" guard). Safe here specifically
-      # because this job only runs after a maintainer has reviewed the diff and
-      # applied the Action/trigger-e2e label (see pr-e2e.yml's trigger comment and
-      # pr-e2e-gate.yml) - the same pattern FS Accelerator's maven.yml uses.
+      # Empty `ref` takes the triggering ref - on pull_request that is refs/pull/N/merge, the PR
+      # merged onto the current base.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
-          fetch-depth: ${{ inputs.expected_head_sha != '' && 2 || 1 }}
-          allow-unsafe-pr-checkout: ${{ inputs.allow_unsafe_pr_checkout }}
           persist-credentials: false
-
-      # refs/pull/N/merge is recomputed by GitHub whenever the PR moves, and the label
-      # authorised one specific head commit. If the author pushed in the window between
-      # the label event and this checkout - before pr-e2e-gate.yml's own run stripped
-      # the label - the merge ref would already carry unreviewed code. Refuse to run it
-      # under a write-capable token.
-      #
-      # The check fails closed, so it can also fire benignly: the recomputation is
-      # asynchronous, and labelling within a second or two of a push can find the merge
-      # ref still pointing at the previous head. Re-applying the label is the fix in
-      # both cases, which is why the message says so rather than naming a cause.
-      #
-      # A PR with merge conflicts has no refs/pull/N/merge at all; the checkout above
-      # fails first, with git's own "couldn't find remote ref" - unmergeable is not
-      # something this job can meaningfully test around.
-      - name: Verify the merge ref carries the labelled head commit
-        if: inputs.expected_head_sha != ''
-        env:
-          EXPECTED: ${{ inputs.expected_head_sha }}
-        run: |
-          actual=$(git rev-parse HEAD^2)
-          if [ "${actual}" != "${EXPECTED}" ]; then
-            echo "::error::The merge ref does not carry the commit Action/trigger-e2e was" \
-                 "applied to (labelled ${EXPECTED}, merge ref carries ${actual}). Either the" \
-                 "PR moved after it was labelled, or GitHub had not yet recomputed the merge" \
-                 "ref. Re-apply the label - reviewing the diff again first if the PR moved."
-            exit 1
-          fi
-          echo "Merge ref second parent matches the labelled head ${EXPECTED}."
 
       - uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c # v6.0.0
         with:
@@ -224,7 +172,7 @@ jobs:
       # this cannot pin an update level. Force a refresh with `gh cache delete <key>`.
       - name: Derive the pack cache key
         id: packkey
-        if: env.IS_SOURCE == 's3'
+        if: env.IS_SOURCE == 's3' && !inputs.cached_pack_only
         env:
           IS_PACK_S3_URI: ${{ secrets.IS_PACK_S3_URI }}
         run: |
@@ -239,16 +187,43 @@ jobs:
       # Holds the pack with U2 already applied, so a hit skips download, unzip and update.
       # Read-only: this job runs PR code, and a job that can write the cache can poison the
       # pack for every later run, the release gate included. Only the save step below writes.
+      #
+      # A cached_pack_only run cannot derive the key - it is a digest of a secret - so it
+      # matches on the prefix instead, which restores the newest entry visible to this ref:
+      # for a PR, the one nightly-e2e.yml saved on the base or default branch.
       - name: Restore the updated IS pack
         id: is-cache
-        if: env.IS_SOURCE == 's3' && inputs.use_cached_is_pack
+        if: env.IS_SOURCE == 's3' && (inputs.use_cached_is_pack || inputs.cached_pack_only)
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/is-pack/updated.tar.zst
-          key: ${{ steps.packkey.outputs.key }}
+          key: ${{ steps.packkey.outputs.key || 'is-pack-unkeyed' }}
+          restore-keys: ${{ inputs.cached_pack_only && 'is-pack-' || '' }}
+
+      # cache-hit is true only for an exact key match, so a prefix restore reports false; the
+      # file itself is what says whether a pack was restored.
+      - name: Check for a restored pack
+        id: pack
+        if: env.IS_SOURCE == 's3'
+        env:
+          CACHED_PACK_ONLY: ${{ inputs.cached_pack_only }}
+          MATCHED_KEY: ${{ steps.is-cache.outputs.cache-matched-key }}
+        run: |
+          if [ -f ~/is-pack/updated.tar.zst ]; then
+            echo "Restored the updated IS pack from ${MATCHED_KEY}"
+            echo "cached=true" >> "$GITHUB_OUTPUT"
+          elif [ "${CACHED_PACK_ONLY}" = "true" ]; then
+            echo "::error::No cached Identity Server pack to test against. PR runs have no" \
+                 "secrets, so they cannot build one. A maintainer runs '[Nightly] Test every E2E" \
+                 "project' on main with 'Use the cached IS pack' unticked; once its 'Refresh the" \
+                 "IS pack' job passes, re-run this job."
+            exit 1
+          else
+            echo "cached=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Download the IS pack from S3
-        if: env.IS_SOURCE == 's3' && steps.is-cache.outputs.cache-hit != 'true'
+        if: env.IS_SOURCE == 's3' && steps.pack.outputs.cached != 'true'
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -272,7 +247,7 @@ jobs:
           # catch a truncated transfer here, not later as a mystery startup error.
           unzip -tq ~/is-pack/wso2is.zip
 
-      # No Maven cache for this build on purpose. It ran on every labelled PR once, where a
+      # No Maven cache for this build on purpose. It ran on every PR once, where a
       # warm ~/.m2 cut the build from ~25 minutes to ~3; now only the weekly job takes this
       # path, and entries expire after 7 days unread, so a weekly cadence sits exactly on
       # that boundary and would miss about as often as it hit. Keeping it meant writing a
@@ -321,15 +296,15 @@ jobs:
           cp "${zip_path}" ~/is-pack/wso2is.zip
           echo "Staged $(basename "${zip_path}")"
 
-      # Master path and S3 cache miss both. On the master path the restore never ran, so
-      # cache-hit is empty and this is effectively unconditional.
+      # Master path and S3 cache miss both. On the master path the check never ran, so
+      # `cached` is empty and this is effectively unconditional.
       - name: Unpack IS
-        if: steps.is-cache.outputs.cache-hit != 'true'
+        if: steps.pack.outputs.cached != 'true'
         run: unzip -q ~/is-pack/wso2is.zip -d "${GITHUB_WORKSPACE}"
 
       # Lands the same tree the download-and-update sequence would have produced.
       - name: Unpack the cached updated pack
-        if: steps.is-cache.outputs.cache-hit == 'true'
+        if: steps.pack.outputs.cached == 'true'
         run: tar --zstd -xf ~/is-pack/updated.tar.zst -C "${GITHUB_WORKSPACE}"
 
       - name: Resolve IS_HOME
@@ -364,7 +339,7 @@ jobs:
       # Without the update, a GA pack lacks the consent-mgt v2 API resources the accelerator
       # needs. Skipped on a cache hit (already updated) and on master (already newest).
       - name: Apply WSO2 U2 updates
-        if: env.IS_SOURCE == 's3' && steps.is-cache.outputs.cache-hit != 'true'
+        if: env.IS_SOURCE == 's3' && steps.pack.outputs.cached != 'true'
         env:
           WSO2_USERNAME: ${{ secrets.SOLUTIONS_BOT_EMAIL }}
           WSO2_PASSWORD: ${{ secrets.SOLUTIONS_BOT_U2_PASSWORD }}
@@ -392,7 +367,7 @@ jobs:
       # This tree becomes a cache entry any later run can restore, so record what the
       # updater put in it. Paths and sizes only, never contents.
       - name: Inspect what U2 left in IS_HOME
-        if: env.IS_SOURCE == 's3' && steps.is-cache.outputs.cache-hit != 'true'
+        if: env.IS_SOURCE == 's3' && steps.pack.outputs.cached != 'true'
         run: |
           echo "Total size:"; du -sh "${IS_HOME}"
           echo "Largest directories:"
@@ -405,7 +380,7 @@ jobs:
       - name: Package the updated pack for the cache
         id: packpack
         if: >-
-          env.IS_SOURCE == 's3' && steps.is-cache.outputs.cache-hit != 'true' &&
+          env.IS_SOURCE == 's3' && steps.pack.outputs.cached != 'true' &&
           (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' ||
            github.event_name == 'push')
         env:
@@ -433,8 +408,8 @@ jobs:
           ls -lh ~/is-pack/updated.tar.zst
 
       # Only the events GitHub lets write the default branch's cache scope - deliberately
-      # not the labelled-PR path. So a dispatch or the release gate warms the entry, and a
-      # PR that misses updates inline without publishing the result.
+      # not the PR path, which never builds a pack at all. So the nightly refresh, a dispatch
+      # or the release gate warms the entry.
       - name: Save the updated IS pack
         if: steps.packpack.outcome == 'success'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -727,6 +702,3 @@ jobs:
         run: |
           "${IS_HOME}/bin/wso2server.sh" stop || true
 
-# The required-check side of this lives in pr-e2e-gate.yml and pr-e2e.yml, which
-# publish the result as the overwritable "E2E (label-gated)" commit status rather than as a
-# check run per workflow run.
