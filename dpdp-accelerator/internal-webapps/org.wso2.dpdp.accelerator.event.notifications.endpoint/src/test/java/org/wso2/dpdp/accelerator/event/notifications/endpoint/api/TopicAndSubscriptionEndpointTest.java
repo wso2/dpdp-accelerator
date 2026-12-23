@@ -70,6 +70,7 @@ public class TopicAndSubscriptionEndpointTest {
         subscription.setName("sub-name");
         PaginatedResult<SubscriptionDTO> page = new PaginatedResult<>(Collections.singletonList(subscription), 1);
         SubscriptionEventHistoryDTO history = new SubscriptionEventHistoryDTO();
+        history.setSubscriptionId("sub-1");
         when(subscriptionHandler.createSubscription(eq("org-1"), any())).thenReturn(subscription);
         when(subscriptionHandler.listSubscriptions("org-1", "active", "marketing", "search", 20, 0, "createdAt"))
                 .thenReturn(page);
@@ -84,8 +85,20 @@ public class TopicAndSubscriptionEndpointTest {
         assertJsonEquals(subscriptionEndpoint.getSubscription("sub-1").getEntity(), subscription);
         assertJsonEquals(subscriptionEndpoint.deleteSubscription("sub-1").getEntity(), subscription);
         assertJsonEquals(subscriptionEndpoint.retryVerification("sub-1").getEntity(), subscription);
-        assertJsonEquals(subscriptionEndpoint.getSubscriptionEventHistory("sub-1", "delivery-1").getEntity(), history);
-        assertEquals(subscriptionEndpoint.retryDelivery("sub-1", "delivery-1").getStatus(), 202);
+        com.fasterxml.jackson.databind.ObjectMapper historyJson = new com.fasterxml.jackson.databind.ObjectMapper();
+        com.fasterxml.jackson.databind.node.ObjectNode historyExpected =
+                (com.fasterxml.jackson.databind.node.ObjectNode) historyJson.valueToTree(history);
+        org.testng.Assert.assertTrue(historyExpected.hasNonNull("subscriptionId"), "fixture must set a non-null subscriptionId");
+        historyExpected.remove("subscriptionId");
+        com.fasterxml.jackson.databind.JsonNode historyBody = historyJson.valueToTree(
+                subscriptionEndpoint.getSubscriptionEventHistory("sub-1", "delivery-1").getEntity());
+        assertEquals((Object) historyBody, (Object) historyExpected);
+        org.testng.Assert.assertFalse(historyBody.has("subscriptionId"));
+        javax.ws.rs.core.Response retry = subscriptionEndpoint.retryDelivery("sub-1", "delivery-1");
+        assertEquals(retry.getStatus(), 202);
+        assertEquals(retry.getEntity().getClass(),
+                org.wso2.dpdp.accelerator.event.notifications.endpoint.v1.dto.DeliveryHistory.class);
+        assertEquals((Object) historyJson.valueToTree(retry.getEntity()), (Object) historyExpected);
     }
     private static void assertJsonEquals(Object actual, Object expected) {
         com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();

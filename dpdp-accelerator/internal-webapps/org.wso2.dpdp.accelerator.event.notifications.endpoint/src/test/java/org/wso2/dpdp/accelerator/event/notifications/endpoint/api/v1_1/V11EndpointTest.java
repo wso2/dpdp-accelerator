@@ -234,6 +234,7 @@ public class V11EndpointTest {
         SubscriptionEventHistoryDTO historyDto = new SubscriptionEventHistoryDTO();
         historyDto.setDeliveryId("d1");
         historyDto.setEventId("e1");
+        historyDto.setSubscriptionId("sub-1");
         historyDto.setTopic("topic-1");
         historyDto.setDeliveryMode("webhook");
         historyDto.setCurrentStatus("DELIVERED");
@@ -254,6 +255,7 @@ public class V11EndpointTest {
         assertTrue(getDeliveryResp.getEntity() instanceof Delivery);
         Delivery delivery = (Delivery) getDeliveryResp.getEntity();
         assertEquals(delivery.getDeliveryId(), "d1");
+        assertEquals(delivery.getSubscriptionId(), "sub-1");
         assertEquals(delivery.getCompletionStatus(), "completed");
 
         Response getHistoryResp = deliveryEndpoint.getDeliveryHistory("d1");

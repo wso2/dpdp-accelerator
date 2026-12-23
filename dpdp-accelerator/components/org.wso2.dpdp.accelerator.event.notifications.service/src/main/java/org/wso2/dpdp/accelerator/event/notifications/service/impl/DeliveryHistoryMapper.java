@@ -70,6 +70,7 @@ final class DeliveryHistoryMapper {
         SubscriptionEventHistoryDTO dto = new SubscriptionEventHistoryDTO();
         dto.setDeliveryId(summary.getDeliveryId());
         dto.setEventId(summary.getEventId());
+        dto.setSubscriptionId(summary.getSubscriptionId());
         dto.setTopic(summary.getTopicName());
         dto.setDeliveryMode(mode);
         dto.setCurrentStatus(summary.getCurrentStatus() != null ? summary.getCurrentStatus()

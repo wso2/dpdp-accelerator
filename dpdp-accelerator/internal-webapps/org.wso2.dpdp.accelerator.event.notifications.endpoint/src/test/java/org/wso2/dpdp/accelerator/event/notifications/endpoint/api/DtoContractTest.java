@@ -72,6 +72,22 @@ public class DtoContractTest {
         assertEquals((Object) json.valueToTree(api), (Object) json.valueToTree(service));
     }
 
+    /**
+     * v1 DeliveryHistory has no subscriptionId, so the service DTO's JSON carries a field the v1
+     * body must drop. The fixture always sets a real value, so this proves a value is dropped
+     * rather than a null being absent anyway.
+     */
+    private void equivalentHistory(SubscriptionEventHistoryDTO service) {
+        com.fasterxml.jackson.databind.node.ObjectNode expected =
+                (com.fasterxml.jackson.databind.node.ObjectNode) json.valueToTree(service);
+        org.testng.Assert.assertNotNull(expected.get("subscriptionId"));
+        expected.remove("subscriptionId");
+        com.fasterxml.jackson.databind.JsonNode actual =
+                json.valueToTree(EventNotificationDtoMapper.toApi(service));
+        assertEquals((Object) actual, (Object) expected);
+        org.testng.Assert.assertFalse(actual.has("subscriptionId"));
+    }
+
     @Test
     public void eventPayloadAndEpochDatesRemainUnchanged() {
         EventDTO source = new EventDTO("event", "org", "group", "topic-id", "{\"nested\":true}",
@@ -162,10 +178,13 @@ public class DtoContractTest {
         history.setHistory(Arrays.asList(new SubscriptionDeliveryAttemptDTO(1, "FAILED", 123L, 503, "unavailable"),
                 new SubscriptionDeliveryAttemptDTO(2, "DELIVERED", 234L, 200, null)));
         history.setManualRetryAvailable(true);
-        equivalent(history, EventNotificationDtoMapper.toApi(history));
+        history.setSubscriptionId("sub-1");
+        equivalentHistory(history);
         history.setManualRetryAvailable(false);
-        equivalent(history, EventNotificationDtoMapper.toApi(history));
-        equivalent(new SubscriptionEventHistoryDTO(), EventNotificationDtoMapper.toApi(new SubscriptionEventHistoryDTO()));
+        equivalentHistory(history);
+        SubscriptionEventHistoryDTO emptyHistory = new SubscriptionEventHistoryDTO();
+        emptyHistory.setSubscriptionId("sub-1");
+        equivalentHistory(emptyHistory);
         equivalent(new EventPollingResponseDTO(false, Collections.emptyMap()),
                 EventNotificationDtoMapper.toApi(new EventPollingResponseDTO(false, Collections.emptyMap())));
     }

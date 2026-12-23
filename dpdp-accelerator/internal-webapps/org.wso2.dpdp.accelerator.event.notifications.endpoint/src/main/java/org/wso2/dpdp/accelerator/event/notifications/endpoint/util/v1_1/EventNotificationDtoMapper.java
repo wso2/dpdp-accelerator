@@ -235,6 +235,7 @@ public final class EventNotificationDtoMapper {
         Delivery target = new Delivery();
         target.setDeliveryId(source.getDeliveryId());
         target.setEventId(source.getEventId());
+        target.setSubscriptionId(source.getSubscriptionId());
         target.setTopic(source.getTopic());
         target.setCurrentStatus(source.getCurrentStatus());
         target.setDeliveryMode(source.getDeliveryMode() == null ? null :
