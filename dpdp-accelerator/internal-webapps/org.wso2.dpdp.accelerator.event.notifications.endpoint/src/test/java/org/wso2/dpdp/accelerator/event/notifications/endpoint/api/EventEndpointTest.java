@@ -198,7 +198,7 @@ public class EventEndpointTest {
         com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();
         com.fasterxml.jackson.databind.node.ObjectNode expected =
                 (com.fasterxml.jackson.databind.node.ObjectNode) json.valueToTree(dto);
-        org.testng.Assert.assertNotNull(expected.get("subscriptionId"));
+        org.testng.Assert.assertTrue(expected.hasNonNull("subscriptionId"), "fixture must set a non-null subscriptionId");
         expected.remove("subscriptionId");
         com.fasterxml.jackson.databind.JsonNode body = json.valueToTree(response.getEntity());
         assertEquals((Object) body, (Object) expected);
